@@ -1,0 +1,177 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { createBrowserRouter, RouterProvider, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { LazyMotion, MotionConfig } from 'motion/react'
+import { Toaster } from 'sonner'
+import AppShell, { PageFallback } from '@/layouts/AppShell'
+import { useApp } from '@/store/app'
+import { useIsMobile } from '@/lib/device'
+
+const loadFeatures = () => import('@/lib/motion-features').then((r) => r.default)
+
+type Page = () => Promise<{ default: React.ComponentType }>
+
+/** Lazy route element. With a second loader, phones get the dedicated mobile screen and only download that. */
+const L = (f: Page, mobile?: Page) => {
+  const C = lazy(f)
+  if (!mobile) return <C />
+  const M = lazy(mobile)
+  return <Responsive desktop={C} mobile={M} />
+}
+
+function SettingsIndex() { return <Navigate to={useIsMobile() ? '/settings/menu' : '/settings/security'} replace /> }
+
+function Responsive({ desktop: D, mobile: M }: { desktop: React.ComponentType; mobile: React.ComponentType }) {
+  return useIsMobile() ? <M /> : <D />
+}
+
+function Root() {
+  const { pathname } = useLocation()
+  const reduce = useApp((s) => s.reduceMotion)
+  const theme = useApp((s) => s.theme)
+  const density = useApp((s) => s.density)
+  const accent = useApp((s) => s.accent)
+
+  useEffect(() => {
+    const el = document.documentElement
+    const mq = matchMedia('(prefers-color-scheme: light)')
+    const apply = () => { el.dataset.theme = theme === 'system' ? (mq.matches ? 'dim' : 'dark') : theme }
+    apply()
+    el.dataset.density = density
+    el.dataset.accent = accent
+    el.dataset.motion = reduce ? 'reduce' : 'full'
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [theme, density, accent, reduce])
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname])
+
+  // Two-column pages: mark the pinned side column when it has more content than fits,
+  // so it scrolls on its own (see .split in index.css); short ones pass the wheel to the page.
+  useEffect(() => {
+    const mark = () => document.querySelectorAll<HTMLElement>('.split > :last-child').forEach((el) => {
+      el.toggleAttribute('data-scrollable', el.scrollHeight > el.clientHeight + 1)
+    })
+    const ro = new ResizeObserver(mark)
+    const watch = () => { mark(); document.querySelectorAll<HTMLElement>('.split > :last-child, .split > :last-child > *').forEach((el) => ro.observe(el)) }
+    let raf = 0
+    const mo = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(watch) })
+    mo.observe(document.body, { childList: true, subtree: true })
+    watch()
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect() }
+  }, [])
+
+  useEffect(() => {
+    if (reduce || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let lenis: { raf: (t: number) => void; destroy: () => void } | undefined
+    let id = 0
+    import('lenis').then(({ default: Lenis }) => {
+      lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 0.95, prevent: (node: HTMLElement) => {
+        // Let a pinned side column that has more to show scroll natively (checked live, per wheel event)
+        const col = node.closest?.<HTMLElement>('.split > :last-child')
+        if (!col) return false
+        const scrollable = col.scrollHeight > col.clientHeight + 1
+        col.toggleAttribute('data-scrollable', scrollable)
+        return scrollable
+      } })
+      const raf = (t: number) => { lenis!.raf(t); id = requestAnimationFrame(raf) }
+      id = requestAnimationFrame(raf)
+    })
+    return () => { cancelAnimationFrame(id); lenis?.destroy() }
+  }, [reduce])
+
+  return (
+    <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <Outlet />
+      </Suspense>
+    </MotionConfig>
+  )
+}
+
+const router = createBrowserRouter([
+  {
+    element: <Root />,
+    children: [
+      { path: '/', element: L(() => import('@/pages/welcome/Welcome'), () => import('@/m/welcome/Welcome')) },
+      { path: '/how-it-works', element: L(() => import('@/pages/welcome/HowItWorks'), () => import('@/m/welcome/HowItWorks')) },
+      { path: '/onboarding/focus', element: L(() => import('@/pages/welcome/ChooseFocus'), () => import('@/m/welcome/ChooseFocus')) },
+      { path: '/onboarding/setup', element: L(() => import('@/pages/welcome/SetupAccount'), () => import('@/m/welcome/SetupAccount')) },
+
+      { path: '/signup', element: L(() => import('@/pages/auth/Signup'), () => import('@/m/auth/Signup')) },
+      { path: '/verify-email', element: L(() => import('@/pages/auth/VerifyEmail'), () => import('@/m/auth/VerifyEmail')) },
+      { path: '/login', element: L(() => import('@/pages/auth/Login'), () => import('@/m/auth/Login')) },
+      { path: '/2fa', element: L(() => import('@/pages/auth/TwoFactor'), () => import('@/m/auth/TwoFactor')) },
+      { path: '/forgot', element: L(() => import('@/pages/auth/Forgot'), () => import('@/m/auth/Forgot')) },
+      { path: '/reset', element: L(() => import('@/pages/auth/Reset'), () => import('@/m/auth/Reset')) },
+
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/home', element: L(() => import('@/pages/home/Home'), () => import('@/m/home/Home')) },
+          { path: '/marketplace', element: L(() => import('@/pages/home/Marketplace'), () => import('@/m/home/Marketplace')) },
+
+          { path: '/verification', element: L(() => import('@/pages/verification/ChooseLevel'), () => import('@/m/verification/ChooseLevel')) },
+          { path: '/verification/details', element: L(() => import('@/pages/verification/PersonalDetails'), () => import('@/m/verification/PersonalDetails')) },
+          { path: '/verification/id', element: L(() => import('@/pages/verification/IdDocument'), () => import('@/m/verification/IdDocument')) },
+          { path: '/verification/liveness', element: L(() => import('@/pages/verification/Liveness'), () => import('@/m/verification/Liveness')) },
+          { path: '/verification/review', element: L(() => import('@/pages/verification/UnderReview'), () => import('@/m/verification/UnderReview')) },
+          { path: '/verification/approved', element: L(() => import('@/pages/verification/Approved'), () => import('@/m/verification/Approved')) },
+
+          { path: '/wallet', element: L(() => import('@/pages/wallet/Overview'), () => import('@/m/wallet/Overview')) },
+          { path: '/wallet/deposit', element: L(() => import('@/pages/wallet/Deposit'), () => import('@/m/wallet/Deposit')) },
+          { path: '/wallet/withdraw', element: L(() => import('@/pages/wallet/Withdraw'), () => import('@/m/wallet/Withdraw')) },
+          { path: '/wallet/transfer', element: L(() => import('@/pages/wallet/Transfer'), () => import('@/m/wallet/Transfer')) },
+          { path: '/wallet/history', element: L(() => import('@/pages/wallet/History'), () => import('@/m/wallet/History')) },
+          { path: '/wallet/history/:id', element: L(() => import('@/pages/wallet/TxDetails'), () => import('@/m/wallet/TxDetails')) },
+
+          { path: '/p2p', element: L(() => import('@/pages/p2p/Marketplace'), () => import('@/m/p2p/Marketplace')) },
+          { path: '/p2p/orders', element: L(() => import('@/pages/p2p/MyOrders'), () => import('@/m/p2p/MyOrders')) },
+          { path: '/p2p/sellers/:id', element: L(() => import('@/pages/p2p/SellerProfile'), () => import('@/m/p2p/SellerProfile')) },
+          { path: '/p2p/buy/:offerId', element: L(() => import('@/pages/p2p/BuyAmount'), () => import('@/m/p2p/BuyAmount')) },
+          { path: '/p2p/buy/:offerId/review', element: L(() => import('@/pages/p2p/BuyReview'), () => import('@/m/p2p/BuyReview')) },
+          { path: '/p2p/orders/:id', element: L(() => import('@/pages/p2p/BuyOrder'), () => import('@/m/p2p/Order')) },
+          { path: '/p2p/offers/new', element: L(() => import('@/pages/p2p/CreateOffer'), () => import('@/m/p2p/CreateOffer')) },
+          { path: '/p2p/offers/new/rates', element: L(() => import('@/pages/p2p/OfferRates'), () => import('@/m/p2p/OfferRates')) },
+          { path: '/p2p/sell/:id', element: L(() => import('@/pages/p2p/SellOrder'), () => import('@/m/p2p/SellOrder')) },
+
+          { path: '/disputes/new/:orderId', element: L(() => import('@/pages/disputes/NewDispute'), () => import('@/m/disputes/NewDispute')) },
+          { path: '/disputes/:id', element: L(() => import('@/pages/disputes/DisputeStatus'), () => import('@/m/disputes/DisputeStatus')) },
+
+          { path: '/agents', element: L(() => import('@/pages/agents/Browse'), () => import('@/m/agents/Browse')) },
+          { path: '/agents/:id', element: L(() => import('@/pages/agents/AgentProfile'), () => import('@/m/agents/AgentProfile')) },
+          { path: '/agents/:id/fund/:serviceId', element: L(() => import('@/pages/agents/FundWallet'), () => import('@/m/agents/FundWallet')) },
+          { path: '/agents/requests/:reqId', element: L(() => import('@/pages/agents/RequestTracking'), () => import('@/m/agents/RequestTracking')) },
+
+          { path: '/fx', element: L(() => import('@/pages/markets/FxMarketplace'), () => import('@/m/markets/FxMarketplace')) },
+          { path: '/crypto', element: L(() => import('@/pages/markets/CryptoMarkets'), () => import('@/m/markets/CryptoMarkets')) },
+          { path: '/crypto/receipt/:id', element: L(() => import('@/pages/markets/CryptoComplete'), () => import('@/m/markets/CryptoComplete')) },
+          { path: '/crypto/:sym', element: L(() => import('@/pages/markets/CryptoAsset'), () => import('@/m/markets/CryptoAsset')) },
+
+          { path: '/communities', element: L(() => import('@/pages/social/Communities'), () => import('@/m/social/Communities')) },
+          { path: '/communities/:id', element: L(() => import('@/pages/social/CommunityHome'), () => import('@/m/social/CommunityHome')) },
+          { path: '/live', element: L(() => import('@/pages/social/LiveDiscover'), () => import('@/m/social/LiveDiscover')) },
+          { path: '/live/:id', element: L(() => import('@/pages/social/LiveRoom'), () => import('@/m/social/LiveRoom')) },
+          { path: '/messages', element: L(() => import('@/pages/social/Messages'), () => import('@/m/social/Messages')) },
+          { path: '/notifications', element: L(() => import('@/pages/notifications/Notifications'), () => import('@/m/notifications/Notifications')) },
+
+          { path: '/profile', element: L(() => import('@/pages/account/Profile'), () => import('@/m/account/Profile')) },
+          { path: '/settings', element: <SettingsIndex /> },
+          { path: '/settings/:tab', element: L(() => import('@/pages/account/Settings'), () => import('@/m/account/Settings')) },
+        ],
+      },
+      { path: '*', element: L(() => import('@/pages/NotFound')) },
+    ],
+  },
+])
+
+export default function App() {
+  const mobile = useIsMobile()
+  return (
+    <LazyMotion features={loadFeatures} strict>
+      <RouterProvider router={router} />
+      <Toaster theme="dark" position={mobile ? "top-center" : "bottom-right"} offset={mobile ? 12 : undefined} toastOptions={{ classNames: { toast: '!bg-surface-2 !border-line-strong !rounded-[14px] !font-sans', description: '!text-ink-2' } }} />
+    </LazyMotion>
+  )
+}
+
+export { PageFallback }
