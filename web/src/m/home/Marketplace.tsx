@@ -26,23 +26,37 @@ export default function MMarketplace() {
   const { prices } = useLivePrices()
   const user = useApp((s) => s.user)
   const top = offers.filter((o) => o.side === 'sell').sort((a, b) => a.rate - b.rate).slice(0, 3)
-  const ticker = assets.filter((a) => !a.stable).slice(0, 4)
+  const ticker = assets.filter((a) => !a.stable)
 
   return (
     <div>
       <MHeader title="Market" right={<MIconBtn icon={Search} label="Search markets" onClick={() => nav('/crypto')} />} />
       <p className="-mt-2 mb-4 text-sm text-ink-3">Everything {user.name.split(' ')[0]} can trade, in one place.</p>
 
-      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
-        {ticker.map((a) => {
-          const p = (prices[a.sym] ?? a.price) * NGN_PER_USD
-          return (
-            <button key={a.sym} type="button" onClick={() => nav(`/crypto/${a.sym.toLowerCase()}`)} className="flex shrink-0 items-center gap-2.5 rounded-[14px] border border-line bg-surface py-2.5 pr-4 pl-2.5">
-              <CoinBadge sym={a.sym} size={32} />
-              <span className="text-left"><span className="block font-mono text-[13px] font-semibold">{ngn(p, 0)}</span><span className={cn('block font-mono text-[11px]', a.change >= 0 ? 'text-green' : 'text-red')}>{a.change >= 0 ? '+' : ''}{a.change.toFixed(2)}%</span></span>
-            </button>
-          )
-        })}
+      {/* Live price ticker — scrolls continuously, pauses while pressed */}
+      <div className="-mx-5 overflow-hidden py-1 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+        <div className="flex w-max animate-marquee [animation-duration:30s] active:[animation-play-state:paused]">
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center">
+              {ticker.map((a) => {
+                const p = (prices[a.sym] ?? a.price) * NGN_PER_USD
+                const up = a.change >= 0
+                return (
+                  <button key={a.sym} type="button" tabIndex={copy ? -1 : 0} onClick={() => nav(`/crypto/${a.sym.toLowerCase()}`)} className="flex shrink-0 items-center gap-2.5 px-5">
+                    <CoinBadge sym={a.sym} size={30} />
+                    <span className="text-left">
+                      <m.span key={Math.round(p)} initial={{ opacity: 0.4, y: -3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="block font-mono text-[13px] font-semibold">{ngn(p, 0)}</m.span>
+                      <span className={cn('flex items-center gap-1 font-mono text-[11px]', up ? 'text-green' : 'text-red')}>
+                        <span className={cn('inline-block border-x-[4px] border-x-transparent', up ? 'border-b-[5px] border-b-green' : 'border-t-[5px] border-t-red')} />
+                        {up ? '+' : ''}{a.change.toFixed(2)}%
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
