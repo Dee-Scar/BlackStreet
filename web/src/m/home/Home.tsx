@@ -35,14 +35,18 @@ export default function MHome() {
   return (
     <div className="pt-[max(14px,env(safe-area-inset-top))]">
       {/* Greeting */}
-      <header className="mb-4 flex items-center gap-3">
-        <MBrand size={34} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate whitespace-nowrap text-[12px] text-ink-3">{greeting()}</p>
-          <p className="flex items-center gap-2 font-display text-[17px] font-bold"><span className="truncate">{user.first}</span>{user.kyc === 'approved' && <Verified />}</p>
+      <header className="mb-4">
+        <div className="flex items-center justify-between gap-3">
+          <MBrand size={34} />
+          <div className="flex items-center gap-2.5">
+            <MIconBtn icon={Headset} label="Contact support" onClick={() => nav('/messages?t=support')} />
+            <MIconBtn icon={Bell} label="Notifications" dot={unread > 0} onClick={() => nav('/notifications')} />
+          </div>
         </div>
-        <MIconBtn icon={Headset} label="Contact support" onClick={() => nav('/messages?t=support')} />
-        <MIconBtn icon={Bell} label="Notifications" dot={unread > 0} onClick={() => nav('/notifications')} />
+        <div className="mt-3">
+          <p className="text-[13px] text-ink-3">{greeting()}</p>
+          <p className="flex items-center gap-2 font-display text-[19px] font-bold"><span className="truncate">{user.first}</span>{user.kyc === 'approved' && <Verified />}</p>
+        </div>
       </header>
 
       {/* Balance */}
