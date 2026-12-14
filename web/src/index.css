@@ -201,7 +201,7 @@
   --color-blue: #2f6fe0;
   --color-blue-soft: #2f6fe01c;
   --color-on-gold: #ffffff;
-  --hero-card: linear-gradient(150deg, #fbf3e2 0%, #ffffff 55%, #faf8f4 100%);
+  --hero-card: linear-gradient(140deg, #f0d9a8 0%, #f7e9cb 38%, #fdf8ee 75%, #ffffff 100%);
   --auth-aside: linear-gradient(160deg, #f6ecd8 0%, #f7f5f0 45%, #f3f1ec 100%);
   --grid-line: #0000000d;
   --scroll-thumb: #d4cfc4;
@@ -210,6 +210,11 @@
   --skeleton-b: #f6f4ef;
 }
 [data-theme='light'] .card, [data-theme='light'] .shadow-soft { box-shadow: 0 1px 2px #0000000a; }
+
+/* Mobile: slightly bolder icon strokes so symbols read clearly at small sizes */
+@media (max-width: 767px) {
+  svg.lucide { stroke-width: 2.3; }
+}
 
 [data-accent='green'] { --color-gold: #24c78a; --color-gold-deep: #179a69; --color-gold-soft: #24c78a24; }
 [data-accent='blue'] { --color-gold: #5b9bff; --color-gold-deep: #3a73d4; --color-gold-soft: #5b9bff24; }

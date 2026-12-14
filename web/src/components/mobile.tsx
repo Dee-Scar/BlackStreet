@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useId, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, type LucideIcon } from 'lucide-react'
@@ -20,6 +20,46 @@ export function MBrand({ size = 30, className }: { size?: number; className?: st
       <BMark size={size} className="rounded-[8px]" />
       <span className="font-display text-[13px] font-extrabold tracking-[0.14em] text-ink">BLACKSTREET</span>
     </span>
+  )
+}
+
+/**
+ * Fintech line-art behind the balance cards: contour rings, a dot grid and a
+ * rising price line that draws itself in. Sits behind the card content
+ * (the card needs 'isolate') and follows the accent colour in both themes.
+ */
+export function HeroSketch() {
+  const id = useId().replace(/:/g, '')
+  const line = 'M0 178 C 30 172, 48 150, 78 156 S 128 176, 158 148 S 206 116, 236 128 S 284 96, 332 64'
+  return (
+    <svg aria-hidden viewBox="0 0 350 210" preserveAspectRatio="xMaxYMax slice" className="pointer-events-none absolute inset-0 -z-10 size-full text-gold">
+      <defs>
+        <linearGradient id={'f' + id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.22" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={'g' + id} cx="1" cy="0" r="0.9">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="350" height="210" fill={'url(#g' + id + ')'} />
+      {/* contour rings, top right */}
+      <g fill="none" stroke="currentColor" strokeOpacity="0.2">
+        {[46, 78, 110, 142].map((r) => <circle key={r} cx="352" cy="-6" r={r} />)}
+      </g>
+      {/* dot grid */}
+      <g fill="currentColor" fillOpacity="0.28">
+        {Array.from({ length: 24 }, (_, i) => <circle key={i} cx={196 + (i % 6) * 12} cy={20 + Math.floor(i / 6) * 12} r="1.1" />)}
+      </g>
+      {/* price line + area */}
+      <m.path d={line + ' L350 210 L0 210 Z'} fill={'url(#f' + id + ')'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.8 }} />
+      <m.path d={line} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.6" strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} />
+      <m.circle cx="332" cy="64" r="3.5" fill="currentColor" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.2 }} />
+      <m.circle cx="332" cy="64" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.5"
+        animate={{ r: [3.5, 12], opacity: [0.7, 0] }} transition={{ delay: 1.4, duration: 1.8, repeat: Infinity }} />
+    </svg>
   )
 }
 

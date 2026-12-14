@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { StatusBadge } from '@/components/ui'
-import { MHeader, MIconBtn, MQuickAction, MRow, MSwitch } from '@/components/mobile'
+import { HeroSketch, MHeader, MIconBtn, MQuickAction, MRow, MSwitch } from '@/components/mobile'
 import { NumberTicker } from '@/components/fx'
 import { assets, useCrypto, useLivePrices, NGN_PER_USD } from '@/data/markets'
 import { txVisual } from '@/pages/wallet/shared'
@@ -44,7 +44,8 @@ export default function MWallet() {
       </>} />
 
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[image:var(--hero-card)] p-[18px]">
+        className="relative isolate overflow-hidden rounded-[22px] border border-gold/35 bg-[image:var(--hero-card)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
+        <HeroSketch />
         <div className="flex items-center gap-2">
           <span className="text-[13px] text-ink-3">Total balance</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3" />Simulated funds</span>

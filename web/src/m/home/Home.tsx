@@ -5,7 +5,7 @@ import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, Arro
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { StatusBadge, Verified, useCountdown } from '@/components/ui'
-import { MBrand, MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
+import { HeroSketch, MBrand, MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
 import { NumberTicker } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { NGN_PER_USD } from '@/data/markets'
@@ -47,8 +47,8 @@ export default function MHome() {
 
       {/* Balance */}
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[image:var(--hero-card)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-gold/10 blur-3xl" />
+        className="relative isolate overflow-hidden rounded-[22px] border border-gold/35 bg-[image:var(--hero-card)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
+        <HeroSketch />
         {/* Greeting — first line of the balance card */}
         <p className="relative mb-3.5 flex items-center gap-1.5 border-b border-line/70 pb-3 font-display text-[16px] font-semibold">
           <span className="truncate"><span className="font-normal text-ink-2">{greeting()}, </span>{user.first}</span>{user.kyc === 'approved' && <Verified />}
