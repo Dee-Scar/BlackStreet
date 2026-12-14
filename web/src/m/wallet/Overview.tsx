@@ -44,11 +44,11 @@ export default function MWallet() {
       </>} />
 
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[linear-gradient(150deg,#2a2418_0%,#171512_45%,#121212_100%)] p-[18px]">
+        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[image:var(--hero-card)] p-[18px]">
         <div className="flex items-center gap-2">
           <span className="text-[13px] text-ink-3">Total balance</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3" />Simulated funds</span>
-          <button type="button" onClick={toggleHide} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs text-ink-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3" />Simulated funds</span>
+          <button type="button" onClick={toggleHide} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1 text-xs text-ink-2">
             {hide ? <><EyeOff className="size-3.5" />Show</> : <><Eye className="size-3.5" />Hide</>}
           </button>
         </div>
@@ -72,7 +72,7 @@ export default function MWallet() {
             { l: 'Reserved', v: w.reserved, c: 'text-gold', d: 'bg-gold' },
             { l: 'Pending', v: w.pending, c: 'text-amber', d: 'bg-amber' },
           ].map((b) => (
-            <div key={b.l} className="rounded-[12px] bg-white/[0.04] p-2.5">
+            <div key={b.l} className="rounded-[12px] bg-ink/[0.04] p-2.5">
               <p className="text-[11px] text-ink-3">{b.l}</p>
               <p className={cn('mt-1 break-all font-display text-[13px] font-bold num', b.c)}>{hide ? <Dots c={b.d} /> : ngn(b.v, 0)}</p>
             </div>

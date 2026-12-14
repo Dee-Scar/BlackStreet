@@ -48,12 +48,12 @@ export default function MHome() {
 
       {/* Balance */}
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[linear-gradient(150deg,#2a2418_0%,#171512_45%,#121212_100%)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
+        className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[image:var(--hero-card)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
         <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-gold/10 blur-3xl" />
         <div className="relative flex items-center gap-2">
           <span className="whitespace-nowrap text-[13px] text-ink-3">Total balance</span>
           <button type="button" onClick={toggleHide} aria-label={hide ? 'Show balances' : 'Hide balances'} className="text-ink-3">{hide ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
-          <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3 shrink-0" /><span className="truncate">Simulated</span></span>
+          <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3 shrink-0" /><span className="truncate">Simulated</span></span>
           <button type="button" onClick={() => setUsd((v) => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-line-strong bg-bg/40 px-3 py-1 text-xs font-semibold">{usd ? 'USD' : 'NGN'}<ChevronDown className="size-3.5 text-ink-3" /></button>
         </div>
         <div className="relative mt-4 flex items-baseline gap-1.5 font-display font-bold">

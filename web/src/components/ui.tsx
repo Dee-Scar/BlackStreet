@@ -22,8 +22,8 @@ const btnBase =
   'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap font-display font-semibold transition-[background,color,border,box-shadow,transform] duration-200 ease-out active:scale-[0.97] disabled:opacity-45 disabled:active:scale-100 overflow-hidden'
 const btnVariants: Record<BtnVariant, string> = {
   primary: 'bg-gold text-on-gold hover:bg-[#e2bd75] shadow-[0_0_0_0_#d5ad6200] hover:shadow-[0_8px_30px_-8px_#d5ad6299]',
-  secondary: 'bg-surface-3 text-ink border border-line-strong hover:bg-[#2e2e2e]',
-  outline: 'border border-line-strong text-ink bg-transparent hover:bg-surface-2 hover:border-[#4a4a4a]',
+  secondary: 'bg-surface-3 text-ink border border-line-strong hover:bg-line',
+  outline: 'border border-line-strong text-ink bg-transparent hover:bg-surface-2 hover:border-ink-3',
   ghost: 'text-ink-2 hover:text-ink hover:bg-surface-2',
   destructive: 'bg-red text-white hover:bg-[#f05a5f]',
   danger: 'border border-red/70 text-red bg-transparent hover:bg-red-soft',

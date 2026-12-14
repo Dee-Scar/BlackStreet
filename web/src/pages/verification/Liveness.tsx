@@ -40,7 +40,7 @@ export default function Liveness() {
       <div className="split grid grid-cols-[minmax(0,1fr)_380px] gap-6">
         <Panel title="Camera" sub="Nothing is recorded until you press start"
           action={cam === 'denied' ? <Badge tone="amber" icon={VideoOff}>Simulated camera</Badge> : <Badge tone="green" icon={Video}>Camera {cam === 'ready' ? 'ready' : 'starting…'}</Badge>}>
-          <div className="relative h-[346px] overflow-hidden rounded-[12px] border border-line bg-[#0d0d0d]">
+          <div className="relative h-[346px] overflow-hidden rounded-[12px] border border-line bg-[#0d0d0d] text-white">
             <video ref={video} autoPlay muted playsInline className="absolute inset-0 size-full -scale-x-100 object-cover opacity-80" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_110px_134px_at_50%_48%,transparent_98%,#0d0d0dd9_100%)]" />
             <m.div className="absolute top-1/2 left-1/2 h-[268px] w-[220px] -translate-x-1/2 -translate-y-[54%] rounded-[50%] border-[3px]"

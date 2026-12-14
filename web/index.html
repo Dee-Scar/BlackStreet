@@ -7,7 +7,15 @@
     <meta name="theme-color" content="#090909" />
     <meta name="description" content="BlackStreet — Where Money Meets Opportunity. Escrow-protected P2P, verified payment agents and trading communities." />
     <title>BlackStreet — Where Money Meets Opportunity</title>
-    <style>html,body{background:#090909;color:#fff}</style>
+    <style>html{background:#090909;color:#fff}html[data-theme=light]{background:#f5f4f0;color:#141414}</style>
+    <script>
+      /* Apply the saved theme before first paint so light mode never flashes dark */
+      try {
+        var t = (JSON.parse(localStorage.getItem("blackstreet-v1")) || {}).state?.theme
+        if (t === "system") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
+        if (t) document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

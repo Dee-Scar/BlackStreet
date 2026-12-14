@@ -226,7 +226,7 @@ function Appearance() {
   return (
     <>
       <Group title="Theme">
-        {(['dark', 'dim', 'system'] as const).map((t, i) => <button key={t} type="button" onClick={() => setAppearance({ theme: t })} className={cn('flex w-full items-center py-3.5 text-left text-[15px] font-medium capitalize', i > 0 && 'border-t border-line')}>{t}{theme === t && <Check className="ml-auto size-4 text-gold" />}</button>)}
+        {(['dark', 'dim', 'light', 'system'] as const).map((t, i) => <button key={t} type="button" onClick={() => setAppearance({ theme: t })} className={cn('flex w-full items-center py-3.5 text-left text-[15px] font-medium capitalize', i > 0 && 'border-t border-line')}>{t}{theme === t && <Check className="ml-auto size-4 text-gold" />}</button>)}
       </Group>
       <Group title="Accent">
         <div className="flex gap-3 py-4">{(Object.keys(acc) as (keyof typeof acc)[]).map((a) => <button key={a} type="button" aria-label={a} onClick={() => setAppearance({ accent: a })} className={cn('grid size-10 place-items-center rounded-full ring-2 ring-offset-2 ring-offset-surface', accent === a ? 'ring-white/80' : 'ring-transparent')} style={{ background: acc[a] }}>{accent === a && <Check className="size-4 text-black" />}</button>)}</div>

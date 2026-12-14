@@ -22,7 +22,7 @@ export default function MLiveDiscover() {
         right={<button type="button" aria-label="Start a room" onClick={() => toast('Hosting is for verified merchants', { description: 'Finish Tier 2 verification to host rooms.' })} className="grid size-10 place-items-center rounded-full bg-gold text-on-gold active:scale-95"><Mic className="size-[18px]" /></button>} />
 
       <m.button type="button" onClick={() => nav(`/live/${featured.id}`)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-        className="block w-full rounded-[18px] border border-red/25 bg-[radial-gradient(120%_120%_at_0%_0%,#e5484d2e,transparent_60%),linear-gradient(#171313,#141414)] p-4 text-left">
+        className="block w-full rounded-[18px] border border-red/25 bg-[radial-gradient(120%_120%_at_0%_0%,#e5484d2e,transparent_60%),linear-gradient(var(--color-surface),var(--color-surface))] p-4 text-left">
         <div className="flex items-center gap-2.5">
           <span className="flex items-center gap-1.5 rounded-full bg-red px-2.5 py-1 text-[11px] font-bold tracking-wider text-white"><span className="size-1.5 animate-pulse rounded-full bg-white" />LIVE</span>
           <span className="text-xs text-ink-2">{featured.listeners * 4} listening</span>

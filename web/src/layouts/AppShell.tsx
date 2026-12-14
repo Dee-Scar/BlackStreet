@@ -5,6 +5,7 @@ import {
   Home, Wallet, Store, ShieldCheck, Handshake, ArrowLeftRight, Bitcoin, Users, Radio, MessageSquare, Bell, CircleUser, Settings,
   Search, ChevronDown, MoreVertical, LogOut, BadgeCheck, CheckCircle2, CornerDownLeft, type LucideIcon,
 } from 'lucide-react'
+import { ThemeToggle } from '@/components/theme'
 import { Logo } from '@/components/brand'
 import { Avatar } from '@/components/ui'
 import { useApp, useUnread } from '@/store/app'
@@ -256,6 +257,7 @@ function Topbar() {
           )}
         </AnimatePresence>
       </div>
+      <ThemeToggle className="rounded-[10px] border-line bg-surface-2/60 text-ink-2 hover:text-ink hover:border-line-strong" />
       <Link to="/messages" className="grid size-10 place-items-center rounded-[10px] border border-line bg-surface-2/60 text-ink-2 transition-colors hover:text-ink hover:border-line-strong" aria-label="Messages">
         <MessageSquare className="size-[18px]" />
       </Link>

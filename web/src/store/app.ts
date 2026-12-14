@@ -111,7 +111,7 @@ type State = {
   following: string[]
   bankAccounts: { id: string; bank: string; last4: string; isDefault?: boolean }[]
   prefs: Record<string, boolean>
-  theme: 'dark' | 'dim' | 'system'
+  theme: 'dark' | 'dim' | 'light' | 'system'
   density: 'comfortable' | 'compact'
   reduceMotion: boolean
   accent: 'gold' | 'green' | 'blue' | 'violet'

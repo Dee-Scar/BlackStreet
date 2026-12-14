@@ -110,7 +110,7 @@ export default function CryptoAsset() {
                 return (
                   <div key={i} className="group flex flex-1 flex-col items-center gap-2">
                     <span className="font-mono text-[10px] text-ink-3 opacity-0 transition-opacity group-hover:opacity-100">{usd(v, v > 100 ? 0 : 3)}</span>
-                    <m.div className={cn('w-full rounded-t-[6px]', i === series.length - 1 ? 'bg-gold' : 'bg-surface-3 group-hover:bg-[#3a3a3a]')} initial={{ height: 0 }} animate={{ height: `${h * 1.8}px` }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: i * 0.04 }} />
+                    <m.div className={cn('w-full rounded-t-[6px]', i === series.length - 1 ? 'bg-gold' : 'bg-surface-3 group-hover:bg-line-strong')} initial={{ height: 0 }} animate={{ height: `${h * 1.8}px` }} transition={{ type: 'spring', stiffness: 110, damping: 18, delay: i * 0.04 }} />
                     <span className={cn('text-[11px]', i === series.length - 1 ? 'font-semibold text-gold' : 'text-ink-3')}>{labels[range][i]}</span>
                   </div>
                 )

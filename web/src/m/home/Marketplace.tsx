@@ -88,7 +88,7 @@ export default function MMarketplace() {
       <MSection title="Live now" action="All rooms" onAction={() => nav('/live')}>
         <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
           {rooms.slice(0, 4).map((r) => (
-            <button key={r.id} type="button" onClick={() => nav(`/live/${r.id}`)} className="w-[220px] shrink-0 rounded-[16px] border border-line p-3.5 text-left" style={{ background: `linear-gradient(160deg, ${r.color}, #141414 75%)` }}>
+            <button key={r.id} type="button" onClick={() => nav(`/live/${r.id}`)} className="w-[220px] shrink-0 rounded-[16px] border border-line p-3.5 text-left" style={{ background: `linear-gradient(160deg, ${r.color}, var(--color-surface) 75%)` }}>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-red/90 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white"><span className="size-1.5 animate-pulse rounded-full bg-white" />LIVE</span>
               <p className="mt-2.5 line-clamp-2 text-sm font-semibold">{r.title}</p>
               <p className="mt-1.5 flex items-center gap-1 truncate text-xs text-ink-3">{r.group} · {r.listeners} listening<ChevronRight className="ml-auto size-3.5" /></p>

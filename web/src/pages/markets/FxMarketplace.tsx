@@ -124,7 +124,7 @@ export default function FxMarketplace() {
             <div className="mt-6 flex h-[90px] items-end gap-2">
               {hist.map((h, i) => (
                 <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                  <m.div className={cn('w-full rounded-[4px]', i === 6 ? 'bg-gold' : 'bg-surface-3 hover:bg-[#3a3a3a]')} initial={{ height: 0 }} animate={{ height: `${((h - 1580) / 34) * 70 + 4}px` }} transition={{ delay: i * 0.06, type: 'spring', stiffness: 120, damping: 16 }} title={`₦${h}`} />
+                  <m.div className={cn('w-full rounded-[4px]', i === 6 ? 'bg-gold' : 'bg-surface-3 hover:bg-line-strong')} initial={{ height: 0 }} animate={{ height: `${((h - 1580) / 34) * 70 + 4}px` }} transition={{ delay: i * 0.06, type: 'spring', stiffness: 120, damping: 16 }} title={`₦${h}`} />
                   <span className="text-[10px] text-ink-3">{days[i]}</span>
                 </div>
               ))}

@@ -68,7 +68,7 @@ export default function LiveRoom() {
     <div>
       <BackLink to="/live">Back to live rooms</BackLink>
       <div className="split grid grid-cols-[minmax(0,1fr)_360px] gap-5">
-        <div className="relative flex h-[390px] flex-col items-center justify-center overflow-hidden rounded-[16px] border border-line bg-[#1c2130]">
+        <div className="relative flex h-[390px] flex-col items-center justify-center overflow-hidden rounded-[16px] border border-line bg-[#1c2130] text-white">
           <div className="absolute top-14 flex gap-4 opacity-25 blur-[2px]">{tiles.slice(0, 3).map((t) => <span key={t.i} className="grid h-24 w-36 place-items-center rounded-[10px] font-display text-lg" style={{ background: t.bg }}>{t.i}</span>)}</div>
           <m.span initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring' }} className="relative z-10 mt-20 grid size-14 place-items-center rounded-full bg-surface-3 text-gold"><Lock className="size-6" /></m.span>
           <p className="relative z-10 mt-5 font-display text-xl font-bold">{r.access === 'invite' ? `${r.group} is invite only` : `This room is for members of ${r.group}`}</p>
@@ -102,8 +102,8 @@ export default function LiveRoom() {
             {[...tiles.slice(0, 3), { n: user.name, i: user.name.split(' ').map((w) => w[0]).join(''), role: 'You', bg: '#2a2618' }].map((t, i) => {
               const sp = (speaking.includes(i) && i < 3) || (i === 3 && !muted)
               return (
-                <m.div key={t.n} layout className={cn('relative grid h-[186px] place-items-center overflow-hidden rounded-[14px] border-2 transition-colors', sp ? 'border-green/80' : 'border-transparent')} style={{ background: t.bg }}>
-                  <div className="absolute top-3 left-3 flex gap-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-semibold', t.role === 'Host' ? 'bg-gold text-on-gold' : 'bg-black/50 text-ink-2')}>{t.role}</span>
+                <m.div key={t.n} layout className={cn('relative grid h-[186px] place-items-center overflow-hidden rounded-[14px] border-2 transition-colors', sp ? 'border-green/80' : 'border-transparent', 'text-white')} style={{ background: t.bg }}>
+                  <div className="absolute top-3 left-3 flex gap-2"><span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-semibold', t.role === 'Host' ? 'bg-gold text-on-gold' : 'bg-black/50 text-white/80')}>{t.role}</span>
                     {sp && <span className="flex items-center gap-1 rounded-full bg-green-soft px-2 py-0.5 text-[10px] text-green"><AudioLines className="size-3" />speaking</span>}</div>
                   {i === 3 && cam ? <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,#4a3d22,#1a160d)]" /> : null}
                   <div className="relative">

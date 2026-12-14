@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
+import { ThemeToggle } from '@/components/theme'
 import { ChevronRight, Gift, LifeBuoy, LogOut, Settings, ShieldCheck, Store, TrendingUp, Users, BadgeCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
@@ -36,7 +37,7 @@ export default function MProfile() {
 
   return (
     <div>
-      <MHeader title="Profile" right={<MIconBtn icon={Settings} label="Settings" onClick={() => nav('/settings/menu')} />} />
+      <MHeader title="Profile" right={<><ThemeToggle /><MIconBtn icon={Settings} label="Settings" onClick={() => nav('/settings/menu')} /></>} />
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[18px] border border-line bg-surface p-4">
         <button type="button" onClick={() => nav('/settings/account')} className="flex w-full items-center gap-3.5 text-left">
           <Avatar name={user.name} size={56} />

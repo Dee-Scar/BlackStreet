@@ -692,8 +692,9 @@ function AppearanceTab() {
 
   const themes = [
     { v: 'dark' as const, t: 'Dark', icon: Moon, bg: '#090909', s: '#171717' },
-    { v: 'dim' as const, t: 'Dim', icon: Sun, bg: '#141518', s: '#25272c' },
-    { v: 'system' as const, t: 'Match system', icon: Laptop, bg: 'linear-gradient(135deg,#090909 50%,#25272c 50%)', s: '#202020' },
+    { v: 'dim' as const, t: 'Dim', icon: Moon, bg: '#141518', s: '#25272c' },
+    { v: 'light' as const, t: 'Light', icon: Sun, bg: '#f5f4f0', s: '#e5e1d8' },
+    { v: 'system' as const, t: 'Match system', icon: Laptop, bg: 'linear-gradient(135deg,#090909 50%,#f5f4f0 50%)', s: '#8a857b55' },
   ]
   const accents = [
     { v: 'gold' as const, c: '#d5ad62', t: 'Gold' },
@@ -708,7 +709,7 @@ function AppearanceTab() {
         <Head title="Appearance" sub="Changes apply instantly on this device." />
         <Reveal>
           <Panel title="Theme">
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-4 gap-4">
               {themes.map((th) => (
                 <button key={th.v} onClick={() => setAppearance({ theme: th.v })} className={cn('group rounded-[14px] border p-3 text-left transition-all', theme === th.v ? 'border-gold ring-2 ring-gold/30' : 'border-line hover:border-line-strong')}>
                   <div className="h-24 overflow-hidden rounded-[10px] p-2.5" style={{ background: th.bg }}>

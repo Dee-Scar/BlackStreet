@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { createBrowserRouter, RouterProvider, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { Toaster } from 'sonner'
+import { useIsLight } from '@/components/theme'
 import AppShell, { PageFallback } from '@/layouts/AppShell'
 import { useApp } from '@/store/app'
 import { useIsMobile } from '@/lib/device'
@@ -34,7 +35,7 @@ function Root() {
   useEffect(() => {
     const el = document.documentElement
     const mq = matchMedia('(prefers-color-scheme: light)')
-    const apply = () => { el.dataset.theme = theme === 'system' ? (mq.matches ? 'dim' : 'dark') : theme }
+    const apply = () => { el.dataset.theme = theme === 'system' ? (mq.matches ? 'light' : 'dark') : theme; document.querySelector('meta[name=theme-color]')?.setAttribute('content', el.dataset.theme === 'light' ? '#f5f4f0' : '#090909') }
     apply()
     el.dataset.density = density
     el.dataset.accent = accent
@@ -169,7 +170,7 @@ export default function App() {
   return (
     <LazyMotion features={loadFeatures} strict>
       <RouterProvider router={router} />
-      <Toaster theme="dark" position={mobile ? "top-center" : "bottom-right"} offset={mobile ? 12 : undefined} toastOptions={{ classNames: { toast: '!bg-surface-2 !border-line-strong !rounded-[14px] !font-sans', description: '!text-ink-2' } }} />
+      <Toaster theme={useIsLight() ? 'light' : 'dark'} position={mobile ? "top-center" : "bottom-right"} offset={mobile ? 12 : undefined} toastOptions={{ classNames: { toast: '!bg-surface-2 !border-line-strong !rounded-[14px] !font-sans', description: '!text-ink-2' } }} />
     </LazyMotion>
   )
 }

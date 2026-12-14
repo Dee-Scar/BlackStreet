@@ -56,7 +56,7 @@ export default function CommunityHome() {
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/40 to-transparent" />
         </div>
         <div className="relative -mt-10 flex items-end gap-4 px-6 pb-5">
-          <span className="grid size-[64px] place-items-center rounded-[14px] border border-gold/70 bg-[#2a2618] font-display text-2xl font-bold text-gold shadow-xl">{ini}</span>
+          <span className="grid size-[64px] place-items-center rounded-[14px] border border-gold/70 bg-gold-soft font-display text-2xl font-bold text-gold shadow-xl">{ini}</span>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><h1 className="font-display text-[24px] font-bold">{c.name}</h1><Verified />{c.private ? <Lock className="size-4 text-ink-3" /> : <Globe className="size-4 text-ink-3" />}</div>
             <p className="text-[13px] text-ink-3">{c.private ? 'Private' : 'Public'} · {c.category} · {c.members.toLocaleString()} members · <span className="text-green">{c.online} online</span>{c.price ? ` · ${ngn(c.price, 0)} / month` : ' · Free'}</p>
