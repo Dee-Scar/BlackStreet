@@ -35,7 +35,7 @@ export default function MHome() {
   return (
     <div className="pt-[max(14px,env(safe-area-inset-top))]">
       {/* Greeting */}
-      <header className="mb-4">
+      <header className="mb-5">
         <div className="flex items-center justify-between gap-3">
           <MBrand size={34} />
           <div className="flex items-center gap-2.5">
@@ -43,16 +43,16 @@ export default function MHome() {
             <MIconBtn icon={Bell} label="Notifications" dot={unread > 0} onClick={() => nav('/notifications')} />
           </div>
         </div>
-        <div className="mt-3">
-          <p className="text-[13px] text-ink-3">{greeting()}</p>
-          <p className="flex items-center gap-2 font-display text-[19px] font-bold"><span className="truncate">{user.first}</span>{user.kyc === 'approved' && <Verified />}</p>
-        </div>
       </header>
 
       {/* Balance */}
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="relative overflow-hidden rounded-[22px] border border-gold/25 bg-[image:var(--hero-card)] p-[18px] shadow-[0_20px_50px_-24px_#d5ad6255]">
         <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-gold/10 blur-3xl" />
+        {/* Greeting — first line of the balance card */}
+        <p className="relative mb-3.5 flex items-center gap-1.5 border-b border-line/70 pb-3 font-display text-[16px] font-semibold">
+          <span className="truncate"><span className="font-normal text-ink-2">{greeting()}, </span>{user.first}</span>{user.kyc === 'approved' && <Verified />}
+        </p>
         <div className="relative flex items-center gap-2">
           <span className="whitespace-nowrap text-[13px] text-ink-3">Total balance</span>
           <button type="button" onClick={toggleHide} aria-label={hide ? 'Show balances' : 'Hide balances'} className="text-ink-3">{hide ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
