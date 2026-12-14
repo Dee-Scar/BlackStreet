@@ -34,7 +34,7 @@ export default function MHome() {
   const recent = [...txns].sort((a, b) => b.at - a.at).slice(0, 3)
 
   return (
-    <div className="pt-[max(40px,env(safe-area-inset-top))]">
+    <div className="pt-[max(14px,env(safe-area-inset-top))]">
       {/* Greeting */}
       <header className="mb-4 flex items-center gap-3">
         <BMark size={34} />

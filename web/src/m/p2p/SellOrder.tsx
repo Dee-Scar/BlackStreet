@@ -216,7 +216,7 @@ function Released({ o, b }: { o: Order; b: Seller }) {
   const receipt = () => downloadText(`${o.id}-receipt.txt`, ['BLACKSTREET — P2P SELL RECEIPT (SIMULATED)', '', `Order: ${o.id}`, `Buyer: ${b.name}`, `Sold: ${usdtFmt(o.qty)} USDT`, `Received: ${ngn(o.ngn)}`, `Rate: ${ngn(o.rate)} / USDT`, `Completed: ${o.completedAt ? `${fmtDate(o.completedAt)} ${fmtTimeSec(o.completedAt)}` : '-'}`].join('\n'))
   return (
     <div>
-      <div className="flex justify-end pt-[max(40px,env(safe-area-inset-top))]"><MIconBtn icon={X} label="Close" className="border-0 bg-transparent" onClick={() => nav('/p2p/orders')} /></div>
+      <div className="flex justify-end pt-[max(14px,env(safe-area-inset-top))]"><MIconBtn icon={X} label="Close" className="border-0 bg-transparent" onClick={() => nav('/p2p/orders')} /></div>
       <div className="mt-6"><MStatusGlyph tone="green"><CircleCheck className="size-10" /></MStatusGlyph></div>
       <h2 className="mt-6 text-center font-display text-[24px] font-bold tracking-[-0.01em]">Order complete</h2>
       <p className="mx-auto mt-2 max-w-[330px] text-center text-sm leading-relaxed text-ink-2">You released {usdtFmt(o.qty).replace(/\.00$/, '')} USDT and {ngn(o.ngn, 0)} settled to your wallet.</p>

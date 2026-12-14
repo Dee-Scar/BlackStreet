@@ -260,7 +260,7 @@ export function Approved() {
   useEffect(() => { if (user.kyc !== 'approved') approve(); sessionStorage.removeItem('bs-kyc-t') }, []) // eslint-disable-line
   return (
     <div>
-      <div className="flex justify-end pt-[max(40px,env(safe-area-inset-top))]"><MIconBtn icon={X} label="Close" className="border-0 bg-transparent" onClick={() => nav('/home')} /></div>
+      <div className="flex justify-end pt-[max(14px,env(safe-area-inset-top))]"><MIconBtn icon={X} label="Close" className="border-0 bg-transparent" onClick={() => nav('/home')} /></div>
       <div className="mt-10"><MStatusGlyph tone="green"><CircleCheck className="size-10" /></MStatusGlyph></div>
       <h2 className="mt-7 text-center font-display text-[24px] font-bold">You're Tier 2 verified</h2>
       <p className="mx-auto mt-2 max-w-[320px] text-center text-sm text-ink-2">Higher limits are live on your account right now.</p>

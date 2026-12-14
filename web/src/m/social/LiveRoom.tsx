@@ -78,7 +78,7 @@ export default function MLiveRoom() {
   const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0')
   const send = () => { const t = text.trim(); if (!t) return; setMsgs((x) => [...x, [user.name, t]]); setText('') }
   return (
-    <div className="flex min-h-[calc(100dvh-24px)] flex-col pt-[max(40px,env(safe-area-inset-top))]">
+    <div className="flex min-h-[calc(100dvh-24px)] flex-col pt-[max(10px,env(safe-area-inset-top))]">
       <div className="flex items-center">
         <MIconBtn icon={ChevronDown} label="Minimise" onClick={() => nav('/live')} />
         <div className="flex-1 text-center"><p className="text-xs font-semibold text-red">LIVE · {r.listeners * 4} listening</p><p className="font-mono text-xs text-ink-3">{mm}:{ss} elapsed</p></div>

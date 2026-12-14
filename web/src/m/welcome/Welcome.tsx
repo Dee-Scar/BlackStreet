@@ -64,7 +64,7 @@ function Carousel() {
   const last = i === slides.length - 1
 
   return (
-    <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-8 pt-[max(40px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+    <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-8 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
       <div className="-mx-3 flex h-[52px] items-center justify-between">
         <BMark size={30} className="rounded-[8px]" />
         {i > 0 && <button type="button" onClick={() => nav('/signup')} className="px-1 text-sm text-ink-3 active:text-ink">Skip</button>}

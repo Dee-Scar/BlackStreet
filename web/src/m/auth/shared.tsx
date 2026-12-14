@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 export function AuthScreen({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <MobileNavContext.Provider value={false}>
-      <div className={cn('mx-auto min-h-dvh w-full max-w-[480px] px-5 pt-[max(40px,env(safe-area-inset-top))]', className)}>{children}</div>
+      <div className={cn('mx-auto min-h-dvh w-full max-w-[480px] px-5 pt-[max(12px,env(safe-area-inset-top))]', className)}>{children}</div>
     </MobileNavContext.Provider>
   )
 }

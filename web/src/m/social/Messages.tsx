@@ -105,7 +105,7 @@ function ThreadView({ t, onBack }: { t: Thread; onBack: () => void }) {
   return (
     <div className="flex min-h-[calc(100dvh-24px)] flex-col">
       <header className="sticky top-0 z-30 -mx-5 border-b border-line bg-bg/90 backdrop-blur-xl">
-        <div className="flex items-center gap-3 px-5 pt-[max(40px,env(safe-area-inset-top))] pb-2.5">
+        <div className="flex items-center gap-3 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2.5">
           <button type="button" aria-label="Back" onClick={onBack} className="-ml-1 grid size-9 place-items-center rounded-full active:bg-surface-2"><ArrowLeft className="size-[22px]" /></button>
           <Avatar name={t.kind === 'Support' ? 'MOD' : t.name} size={38} />
           <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-semibold">{t.name}</p><p className={cn('text-xs', t.online ? 'text-green' : 'text-ink-3')}>{isTyping ? 'typing…' : t.online ? 'Online' : 'Last seen recently'}</p></div>

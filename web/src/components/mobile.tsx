@@ -32,7 +32,7 @@ export function MIconBtn({ icon: Icon, onClick, label, dot, className }: { icon:
 export function MHeader({ title, back, right, sub }: { title: ReactNode; back?: boolean | string | (() => void); right?: ReactNode; sub?: ReactNode }) {
   const nav = useNavigate()
   return (
-    <header className="sticky top-0 z-30 -mx-5 mb-4 bg-bg/85 px-5 pt-[max(40px,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 -mx-5 mb-4 bg-bg/85 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
       {/* Row 1 — logo, with the screen's actions on the right */}
       <div className="flex h-10 items-center justify-between">
         <BMark size={30} className="rounded-[8px]" />
