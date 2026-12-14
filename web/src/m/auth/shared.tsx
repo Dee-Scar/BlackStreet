@@ -2,8 +2,7 @@ import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import { ArrowLeft, Eye, EyeOff, CircleCheck, Delete, type LucideIcon } from 'lucide-react'
-import { MobileNavContext } from '@/components/mobile'
-import { BMark } from '@/components/brand'
+import { MobileNavContext, MBrand } from '@/components/mobile'
 import { cn } from '@/lib/utils'
 
 /* ------------------------------------------------------------------
@@ -31,7 +30,7 @@ export function AuthHead({ back = true, icon: Icon, logo, title, sub, center }: 
             <ArrowLeft className="size-[22px]" />
           </button>
         )}
-        {!logo && <BMark size={30} className="ml-auto rounded-[8px]" />}
+        {!logo && <MBrand className="ml-auto" />}
       </div>
       {(Icon || logo) && (
         <m.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }} className="mt-2 mb-4">

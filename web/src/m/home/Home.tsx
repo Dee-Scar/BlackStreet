@@ -4,9 +4,8 @@ import { m } from 'motion/react'
 import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
-import { BMark } from '@/components/brand'
 import { Verified, statusMeta, useCountdown } from '@/components/ui'
-import { MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
+import { MBrand, MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
 import { NumberTicker } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { NGN_PER_USD } from '@/data/markets'
@@ -37,9 +36,9 @@ export default function MHome() {
     <div className="pt-[max(14px,env(safe-area-inset-top))]">
       {/* Greeting */}
       <header className="mb-4 flex items-center gap-3">
-        <BMark size={34} />
+        <MBrand size={34} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-ink-3">{greeting()}</p>
+          <p className="truncate whitespace-nowrap text-[12px] text-ink-3">{greeting()}</p>
           <p className="flex items-center gap-2 font-display text-[17px] font-bold"><span className="truncate">{user.first}</span>{user.kyc === 'approved' && <Verified />}</p>
         </div>
         <MIconBtn icon={Headset} label="Contact support" onClick={() => nav('/messages?t=support')} />

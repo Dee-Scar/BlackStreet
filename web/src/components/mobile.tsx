@@ -13,6 +13,16 @@ import { BMark } from './brand'
 export const MobileNavContext = createContext(true)
 export const useHasTabBar = () => useContext(MobileNavContext)
 
+/** Logo with the BLACKSTREET wordmark beside it — used wherever the mark shows on mobile. */
+export function MBrand({ size = 30, className }: { size?: number; className?: string }) {
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-2', className)}>
+      <BMark size={size} className="rounded-[8px]" />
+      <span className="font-display text-[13px] font-extrabold tracking-[0.14em] text-ink">BLACKSTREET</span>
+    </span>
+  )
+}
+
 /** Round 40px header button (bell, filters, history…). */
 export function MIconBtn({ icon: Icon, onClick, label, dot, className }: { icon: LucideIcon; onClick?: () => void; label: string; dot?: boolean; className?: string }) {
   return (
@@ -35,7 +45,7 @@ export function MHeader({ title, back, right, sub }: { title: ReactNode; back?: 
     <header className="sticky top-0 z-30 -mx-5 mb-4 bg-bg/85 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
       {/* Row 1 — logo, with the screen's actions on the right */}
       <div className="flex h-10 items-center justify-between">
-        <BMark size={30} className="rounded-[8px]" />
+        <MBrand />
         {right && <div className="flex shrink-0 items-center gap-2.5">{right}</div>}
       </div>
       {/* Row 2 — title under the logo */}
