@@ -4,13 +4,12 @@ import { Share2, Copy, Download, Flag, Check, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/store/app'
 import { useTitle } from '@/store/shell'
-import { Empty, statusMeta } from '@/components/ui'
+import { Empty, StatusBadge, statusMeta } from '@/components/ui'
 import { MHeader, MIconBtn } from '@/components/mobile'
 import { txVisual } from '@/pages/wallet/shared'
 import { cn, copy, downloadText, fmtDate, fmtTime, fmtTimeSec, ngn } from '@/lib/utils'
 
 const tile: Record<string, string> = { green: 'bg-green-soft text-green', amber: 'bg-amber-soft text-amber', gold: 'bg-gold-soft text-gold', blue: 'bg-blue-soft text-blue', red: 'bg-red-soft text-red', neutral: 'bg-surface-3 text-ink-2', verified: 'bg-gold-soft text-gold' }
-const pill: Record<string, string> = { green: 'bg-green-soft text-green', amber: 'bg-amber-soft text-amber', gold: 'bg-gold-soft text-gold', blue: 'bg-blue-soft text-blue', red: 'bg-red-soft text-red', neutral: 'bg-surface-3 text-ink-2', verified: 'bg-gold-soft text-gold' }
 
 export default function MTxDetails() {
   const { id } = useParams()
@@ -22,7 +21,6 @@ export default function MTxDetails() {
 
   const v = txVisual(t)
   const st = statusMeta[t.status]
-  const SI = st.icon
   const done = t.status === 'completed'
   const steps = t.kind === 'deposit'
     ? ['Initiated', 'Funds received', 'Credited to wallet']
@@ -45,7 +43,7 @@ export default function MTxDetails() {
         <m.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}
           className={cn('mx-auto grid size-16 place-items-center rounded-full', tile[v.tone])}><v.icon className="size-7" /></m.span>
         <p className={cn('mt-4 font-display text-[32px] font-bold tracking-[-0.02em] num', t.amount > 0 && 'text-ink')}>{t.amount > 0 ? '+' : '−'}{ngn(Math.abs(t.amount))}</p>
-        <span className={cn('mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold', pill[st.tone])}><SI className="size-3.5" />{st.label}</span>
+        <StatusBadge status={t.status} className="mt-2 px-3 py-1 text-[13px]" />
         <p className="mt-2 text-[13px] text-ink-3">{fmtTime(t.at)} · {fmtDate(t.at)}</p>
       </div>
 

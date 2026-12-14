@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { ArrowDownLeft, ArrowUpRight, Ban, BellRing, CheckCircle2, ChevronRight, Clock, Inbox, Lock, Plus, RotateCcw, Send, Timer, TriangleAlert } from 'lucide-react'
 import { useTitle } from '@/store/shell'
 import { useApp, type Order } from '@/store/app'
-import { Avatar, useCountdown } from '@/components/ui'
+import { Avatar, Badge, useCountdown, type Tone } from '@/components/ui'
 import { MHeader, MIconBtn, MSwitch } from '@/components/mobile'
 import { sellerById } from '@/data/p2p'
 import { ago, cn, mmss, ngn } from '@/lib/utils'
@@ -14,13 +14,13 @@ const MIN = 60_000
 type Filter = 'active' | 'completed' | 'closed'
 const needsAction = (o: Order) => (o.role === 'seller' && o.status === 'paid') || (o.role === 'buyer' && o.status === 'reserved')
 
-function status(o: Order): { label: string; cls: string; icon: typeof Clock } {
-  if (o.status === 'reserved') return o.role === 'buyer' ? { label: 'Pay now', cls: 'bg-amber/15 text-amber', icon: Clock } : { label: 'Awaiting buyer', cls: 'bg-amber/15 text-amber', icon: Lock }
-  if (o.status === 'paid') return o.role === 'buyer' ? { label: 'Awaiting release', cls: 'bg-blue/15 text-blue', icon: Send } : { label: 'Confirm payment', cls: 'bg-blue/15 text-blue', icon: BellRing }
-  if (o.status === 'completed') return { label: 'Completed', cls: 'bg-green/15 text-green', icon: CheckCircle2 }
-  if (o.status === 'disputed') return { label: 'Disputed', cls: 'bg-red/15 text-red', icon: TriangleAlert }
-  if (o.status === 'refunded') return { label: 'Refunded', cls: 'bg-blue/15 text-blue', icon: RotateCcw }
-  return { label: 'Cancelled', cls: 'bg-surface-3 text-ink-3', icon: Ban }
+function status(o: Order): { label: string; tone: Tone; icon: typeof Clock } {
+  if (o.status === 'reserved') return o.role === 'buyer' ? { label: 'Pay now', tone: 'amber', icon: Clock } : { label: 'Awaiting buyer', tone: 'amber', icon: Lock }
+  if (o.status === 'paid') return o.role === 'buyer' ? { label: 'Awaiting release', tone: 'blue', icon: Send } : { label: 'Confirm payment', tone: 'blue', icon: BellRing }
+  if (o.status === 'completed') return { label: 'Completed', tone: 'green', icon: CheckCircle2 }
+  if (o.status === 'disputed') return { label: 'Disputed', tone: 'red', icon: TriangleAlert }
+  if (o.status === 'refunded') return { label: 'Refunded', tone: 'blue', icon: RotateCcw }
+  return { label: 'Cancelled', tone: 'neutral', icon: Ban }
 }
 
 function Left({ o }: { o: Order }) {
@@ -77,7 +77,7 @@ export default function MMyOrders() {
                       <ChevronRight className="size-4 text-ink-3" />
                     </div>
                     <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
-                      <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold', st.cls)}><st.icon className="size-3" />{st.label}</span>
+                      <Badge tone={st.tone} icon={st.icon} className="px-2 py-[2px] text-[10.5px] [&_svg]:size-3">{st.label}</Badge>
                       <Left o={o} />
                       <span className="ml-auto font-display text-[15px] font-bold num">{ngn(o.ngn)}</span>
                     </div>

@@ -5,7 +5,7 @@ import { Check, CircleCheck, Download, FlaskConical, Gavel, Loader, Circle, Mess
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
-import { useCountdown } from '@/components/ui'
+import { Badge, useCountdown } from '@/components/ui'
 import { MBottomAction, MHeader, MIconBtn, MSheet } from '@/components/mobile'
 import { sellerById } from '@/data/p2p'
 import { cn, downloadText, fmtDate, fmtTime, ngn } from '@/lib/utils'
@@ -112,7 +112,7 @@ export default function MDisputeStatus() {
       <p className="mx-auto mt-2 max-w-[330px] text-center text-sm leading-relaxed text-ink-2">{won ? `Escrow ${buyer ? 'released' : 'returned'} ${qty.replace('.00', '')} to your wallet ${mins} minute${mins === 1 ? '' : 's'} ago.` : `The escrow was settled to ${p.name}. You can appeal once within 7 days.`}</p>
       <div className="mt-5 rounded-[16px] border border-line bg-surface p-4">
         <div className="flex items-center gap-2.5"><Gavel className="size-[18px] text-gold" /><p className="flex-1 font-display text-[15px] font-semibold">Moderator decision</p>
-          <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', won || appealed ? 'bg-green/15 text-green' : 'bg-amber/15 text-amber')}><CircleCheck className="size-3.5" />{won ? 'Final' : appealed ? 'Appealed' : 'Appealable'}</span></div>
+          <Badge tone={won || appealed ? 'green' : 'amber'} icon={CircleCheck}>{won ? 'Final' : appealed ? 'Appealed' : 'Appealable'}</Badge></div>
         <p className="mt-2.5 text-[13px] leading-relaxed text-ink-2">{text}</p>
       </div>
       <MDetails className="mt-3" rows={[

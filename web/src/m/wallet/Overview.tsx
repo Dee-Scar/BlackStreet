@@ -5,7 +5,7 @@ import { ScanLine, History, Eye, EyeOff, FlaskConical, ArrowDownToLine, ArrowUpF
 import { toast } from 'sonner'
 import { useApp } from '@/store/app'
 import { useTitle } from '@/store/shell'
-import { statusMeta } from '@/components/ui'
+import { StatusBadge } from '@/components/ui'
 import { MHeader, MIconBtn, MQuickAction, MRow, MSwitch } from '@/components/mobile'
 import { NumberTicker } from '@/components/fx'
 import { assets, useCrypto, useLivePrices, NGN_PER_USD } from '@/data/markets'
@@ -101,12 +101,12 @@ export default function MWallet() {
             </span>
           </button>
         )) : [...txns].sort((a, b) => b.at - a.at).slice(0, 8).map((t) => {
-          const v = txVisual(t); const st = statusMeta[t.status]
+          const v = txVisual(t)
           return (
             <MRow key={t.id} icon={v.icon} title={t.title} sub={fmtTime(t.at)} onClick={() => nav(`/wallet/history/${t.id}`)}
               right={<>
                 <span className={cn('block font-display text-[15px] font-bold num', t.amount > 0 ? 'text-green' : 'text-ink')}>{hide ? '₦ ••••' : `${t.amount > 0 ? '+' : '−'}${ngn(Math.abs(t.amount), 0)}`}</span>
-                <span className="text-[11px] text-ink-3">{st.label}</span>
+                <StatusBadge status={t.status} className="mt-1 px-2 py-[2px] text-[10.5px] [&_svg]:size-3" />
               </>} />
           )
         })}

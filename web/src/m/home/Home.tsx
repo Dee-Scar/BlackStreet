@@ -4,7 +4,7 @@ import { m } from 'motion/react'
 import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
-import { Verified, statusMeta, useCountdown } from '@/components/ui'
+import { StatusBadge, Verified, useCountdown } from '@/components/ui'
 import { MBrand, MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
 import { NumberTicker } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
@@ -90,12 +90,11 @@ export default function MHome() {
         <div className="space-y-2.5">
           {recent.map((t) => {
             const v = txVisual(t)
-            const st = statusMeta[t.status]
             return (
               <MRow key={t.id} icon={v.icon} iconTone="text-gold" title={t.title} sub={fmtTime(t.at)} onClick={() => nav(`/wallet/history/${t.id}`)}
                 right={<>
                   <span className={cn('block font-display text-[15px] font-bold num', t.amount > 0 ? 'text-green' : 'text-ink')}>{hide ? '₦ ••••' : `${t.amount > 0 ? '+' : '−'}${ngn(Math.abs(t.amount), 0)}`}</span>
-                  <span className={cn('text-[11px] font-semibold', st.tone === 'green' ? 'text-green' : st.tone === 'amber' ? 'text-amber' : st.tone === 'red' ? 'text-red' : 'text-ink-3')}>{st.label}</span>
+                  <StatusBadge status={t.status} className="mt-1 px-2 py-[2px] text-[10.5px] [&_svg]:size-3" />
                 </>} />
             )
           })}

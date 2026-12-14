@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { ArrowDownLeft, ArrowRightLeft, Check, Info, ReceiptText, Search, SearchX, SlidersHorizontal, Star, Wallet, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowRightLeft, Check, CheckCircle2, Clock, Hourglass, XCircle, type LucideIcon, Info, ReceiptText, Search, SearchX, SlidersHorizontal, Star, Wallet, X } from 'lucide-react'
 import { useTitle } from '@/store/shell'
 import { useApp, type AgentRequest } from '@/store/app'
-import { Avatar, Verified } from '@/components/ui'
+import { Avatar, Badge, Verified, type Tone } from '@/components/ui'
 import { MHeader, MIconBtn, MSection, MSheet } from '@/components/mobile'
 import { agentById, agents, platformsAll, type Agent } from '@/data/agents'
 import { ago, cn, ngn } from '@/lib/utils'
 
-export const reqStatus: Record<AgentRequest['status'], { l: string; c: string }> = {
-  sent: { l: 'Pending', c: 'text-amber' }, accepted: { l: 'Accepted', c: 'text-blue' }, awaiting_payment: { l: 'Awaiting payment', c: 'text-amber' },
-  paid: { l: 'In progress', c: 'text-amber' }, funded: { l: 'Credited', c: 'text-green' }, cancelled: { l: 'Cancelled', c: 'text-ink-3' },
+/** Same labels and tones as the desktop request badges. */
+export const reqStatus: Record<AgentRequest['status'], { l: string; t: Tone; icon: LucideIcon }> = {
+  sent: { l: 'Pending', t: 'amber', icon: Clock }, accepted: { l: 'Accepted', t: 'blue', icon: CheckCircle2 }, awaiting_payment: { l: 'Awaiting payment', t: 'amber', icon: Clock },
+  paid: { l: 'Funding', t: 'blue', icon: Hourglass }, funded: { l: 'Completed', t: 'green', icon: CheckCircle2 }, cancelled: { l: 'Cancelled', t: 'neutral', icon: XCircle },
 }
 type Sort = 'rating' | 'fee' | 'speed'
 
@@ -70,7 +71,7 @@ export default function MAgentsBrowse() {
                 <button key={r.id} type="button" onClick={() => nav(`/agents/requests/${r.id}`)} className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface p-3.5 text-left active:bg-surface-2">
                   <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-surface-3 text-gold">{wd ? <ArrowDownLeft className="size-[18px]" /> : <Wallet className="size-[18px]" />}</span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{r.platform.split(' — ')[0]} {wd ? 'withdrawal' : 'funding'} · {r.account.slice(-4)}</span><span className="block truncate text-xs text-ink-3">{a?.name} · {ago(r.createdAt)}</span></span>
-                  <span className="text-right"><span className="block font-display text-[15px] font-bold num">{ngn(r.ngn, 0)}</span><span className={cn('block text-xs font-semibold', st.c)}>{st.l}</span></span>
+                  <span className="text-right"><span className="block font-display text-[15px] font-bold num">{ngn(r.ngn, 0)}</span><Badge tone={st.t} icon={st.icon} className="mt-1 px-2 py-[2px] text-[10.5px] [&_svg]:size-3">{st.l}</Badge></span>
                 </button>
               )
             })}

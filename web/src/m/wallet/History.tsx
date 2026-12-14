@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { useApp, type Txn } from '@/store/app'
 import { useTitle } from '@/store/shell'
-import { statusMeta } from '@/components/ui'
+import { StatusBadge } from '@/components/ui'
 import { MHeader, MIconBtn, MRow } from '@/components/mobile'
 import { Empty } from '@/components/ui'
 import { txVisual } from '@/pages/wallet/shared'
@@ -18,7 +18,6 @@ const FILTERS = [
 ] as const
 
 const day = (t: number) => { const d = new Date(t), n = new Date(); const y = new Date(n); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : 'Earlier' }
-const stTone = (tone: string) => (tone === 'green' ? 'text-green' : tone === 'amber' ? 'text-amber' : tone === 'red' ? 'text-red' : tone === 'gold' ? 'text-gold' : 'text-ink-3')
 
 export default function MHistory() {
   const nav = useNavigate()
@@ -55,12 +54,12 @@ export default function MHistory() {
           <p className="mb-2 text-[11px] font-semibold tracking-[0.14em] text-ink-3 uppercase">{g}</p>
           <div className="space-y-2.5">
             {list.map((t) => {
-              const v = txVisual(t); const st = statusMeta[t.status]
+              const v = txVisual(t)
               return (
                 <MRow key={t.id} icon={v.icon} title={t.title} sub={fmtTime(t.at)} onClick={() => nav(`/wallet/history/${t.id}`)}
                   right={<>
                     <span className={cn('block font-display text-[15px] font-bold num', t.amount > 0 ? 'text-green' : 'text-ink')}>{hide ? '₦ ••••' : `${t.amount > 0 ? '+' : '−'}${ngn(Math.abs(t.amount), 0)}`}</span>
-                    <span className={cn('text-[11px] font-semibold', stTone(st.tone))}>{st.label}</span>
+                    <StatusBadge status={t.status} className="mt-1 px-2 py-[2px] text-[10.5px] [&_svg]:size-3" />
                   </>} />
               )
             })}
