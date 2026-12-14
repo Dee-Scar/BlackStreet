@@ -6,6 +6,7 @@ import { useIsLight } from '@/components/theme'
 import AppShell, { PageFallback } from '@/layouts/AppShell'
 import { useApp } from '@/store/app'
 import { useIsMobile } from '@/lib/device'
+import { DesktopNarrow } from '@/components/mobile'
 
 const loadFeatures = () => import('@/lib/motion-features').then((r) => r.default)
 
@@ -18,6 +19,9 @@ const L = (f: Page, mobile?: Page) => {
   const M = lazy(mobile)
   return <Responsive desktop={C} mobile={M} />
 }
+
+/** Phone-designed flow: the mobile screen on phones, the same screen in a centred column on desktop. */
+const N = (f: Page) => L(() => f().then((mod) => ({ default: () => <DesktopNarrow><mod.default /></DesktopNarrow> })), f)
 
 function SettingsIndex() { return <Navigate to={useIsMobile() ? '/settings/menu' : '/settings/security'} replace /> }
 
@@ -109,6 +113,18 @@ const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { path: '/home', element: L(() => import('@/pages/home/Home'), () => import('@/m/home/Home')) },
+          { path: '/bills', element: N(() => import('@/m/bills/Hub')) },
+          { path: '/bills/airtime', element: N(() => import('@/m/bills/Airtime')) },
+          { path: '/bills/electricity', element: N(() => import('@/m/bills/Electricity')) },
+          { path: '/bills/cable', element: N(() => import('@/m/bills/CableTv')) },
+          { path: '/bills/other/:cat', element: N(() => import('@/m/bills/Other')) },
+          { path: '/bills/review', element: N(() => import('@/m/bills/Review')) },
+          { path: '/bills/receipt/:id', element: N(() => import('@/m/bills/Receipt')) },
+          { path: '/giftcards', element: N(() => import('@/m/giftcards/Hub')) },
+          { path: '/giftcards/buy/:brand', element: N(() => import('@/m/giftcards/Buy')) },
+          { path: '/giftcards/sell', element: N(() => import('@/m/giftcards/Sell')) },
+          { path: '/giftcards/redeem', element: N(() => import('@/m/giftcards/Redeem')) },
+          { path: '/giftcards/orders/:id', element: N(() => import('@/m/giftcards/Order')) },
           { path: '/marketplace', element: L(() => import('@/pages/home/Marketplace'), () => import('@/m/home/Marketplace')) },
 
           { path: '/verification', element: L(() => import('@/pages/verification/ChooseLevel'), () => import('@/m/verification/ChooseLevel')) },

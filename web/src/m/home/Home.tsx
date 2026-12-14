@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
-import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send } from 'lucide-react'
+import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { StatusBadge, Verified, useCountdown } from '@/components/ui'
@@ -80,6 +80,20 @@ export default function MHome() {
         <MQuickAction icon={ArrowUpFromLine} label="Withdraw" onClick={() => nav('/wallet/withdraw')} />
         <MQuickAction icon={ArrowLeftRight} label="Transfer" onClick={() => nav('/wallet/transfer')} />
         <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />
+      </div>
+
+      {/* Services — bills and gift cards */}
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
+        {[
+          { icon: Receipt, t: 'Pay bills', s: 'Airtime · power · TV', to: '/bills', tone: 'text-gold bg-gold/12' },
+          { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
+        ].map((x, i) => (
+          <m.button key={x.to} type="button" onClick={() => nav(x.to)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.05 }} whileTap={{ scale: 0.97 }}
+            className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3 text-left">
+            <span className={cn('grid size-10 shrink-0 place-items-center rounded-[11px]', x.tone)}><x.icon className="size-[18px]" /></span>
+            <span className="min-w-0"><span className="block text-[14.5px] font-semibold">{x.t}</span><span className="block truncate text-[11.5px] text-ink-3">{x.s}</span></span>
+          </m.button>
+        ))}
       </div>
 
       {/* Active escrow */}

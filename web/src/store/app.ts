@@ -9,7 +9,7 @@ export type TxStatus =
   | 'completed' | 'processing' | 'reserved' | 'awaiting_seller' | 'awaiting_buyer'
   | 'disputed' | 'refunded' | 'released' | 'cancelled' | 'failed' | 'awaiting_agent'
 
-export type TxKind = 'escrow' | 'p2p' | 'deposit' | 'withdrawal' | 'transfer' | 'release' | 'refund' | 'agent' | 'crypto' | 'sub' | 'cancel'
+export type TxKind = 'escrow' | 'p2p' | 'deposit' | 'withdrawal' | 'transfer' | 'release' | 'refund' | 'agent' | 'crypto' | 'sub' | 'cancel' | 'bill' | 'giftcard'
 
 export type Txn = {
   id: string

@@ -82,9 +82,9 @@ export function MIconBtn({ icon: Icon, onClick, label, dot, className }: { icon:
 export function MHeader({ title, back, right, sub }: { title: ReactNode; back?: boolean | string | (() => void); right?: ReactNode; sub?: ReactNode }) {
   const nav = useNavigate()
   return (
-    <header className="sticky top-0 z-30 -mx-5 mb-4 bg-bg/85 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
+    <header className="m-head sticky top-0 z-30 -mx-5 mb-4 bg-bg/85 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2 backdrop-blur-xl">
       {/* Row 1 — logo, with the screen's actions on the right */}
-      <div className="flex h-10 items-center justify-between">
+      <div className="m-brand-row flex h-10 items-center justify-between">
         <MBrand />
         {right && <div className="flex shrink-0 items-center gap-2.5">{right}</div>}
       </div>
@@ -109,8 +109,8 @@ export function MBottomAction({ children, className }: { children: ReactNode; cl
   const tabs = useHasTabBar()
   return (
     <>
-      <div aria-hidden className="h-[92px]" />
-      <div className={cn('fixed inset-x-0 z-30 bg-gradient-to-t from-bg via-bg/95 to-transparent px-5 pt-6 pb-3', className)}
+      <div aria-hidden className="m-bottom-spacer h-[92px]" />
+      <div className={cn('m-bottom fixed inset-x-0 z-30 bg-gradient-to-t from-bg via-bg/95 to-transparent px-5 pt-6 pb-3', className)}
         style={{ bottom: tabs ? 'calc(82px + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)' }}>
         <div className="mx-auto flex max-w-[440px] gap-3">{children}</div>
       </div>
@@ -212,5 +212,17 @@ export function MAmount({ label, value, onChange, hint, currency = '₦', classN
       </label>
       {hint && <div className="mt-2 text-xs text-ink-3">{hint}</div>}
     </div>
+  )
+}
+
+/**
+ * Desktop host for phone-first flows that only have mobile designs (bills,
+ * gift cards): a centred column inside the desktop shell. See .desk-narrow in index.css.
+ */
+export function DesktopNarrow({ children }: { children: ReactNode }) {
+  return (
+    <MobileNavContext.Provider value={false}>
+      <div className="desk-narrow mx-auto w-full max-w-[520px] px-5 pb-10">{children}</div>
+    </MobileNavContext.Provider>
   )
 }

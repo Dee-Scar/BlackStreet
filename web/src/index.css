@@ -211,6 +211,14 @@
 }
 [data-theme='light'] .card, [data-theme='light'] .shadow-soft { box-shadow: 0 1px 2px #0000000a; }
 
+/* Phone screens shown on desktop (bills, gift cards): centred column, header
+   without the phone logo row, bottom actions in the page flow */
+.desk-narrow .m-head { position: relative; background: none; backdrop-filter: none; padding-top: 0; }
+.desk-narrow .m-head .m-brand-row { height: auto; position: absolute; right: 0; top: 0; }
+.desk-narrow .m-head .m-brand-row > :first-child { display: none; }
+.desk-narrow .m-bottom-spacer { display: none; }
+.desk-narrow .m-bottom { position: static; padding: 24px 0 0; background: none; }
+
 /* Mobile: slightly bolder icon strokes so symbols read clearly at small sizes */
 @media (max-width: 767px) {
   svg.lucide { stroke-width: 2.3; }

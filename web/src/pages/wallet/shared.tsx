@@ -1,4 +1,4 @@
-import { ShieldCheck, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, RotateCcw, XCircle, Handshake, Bitcoin, Users, type LucideIcon } from 'lucide-react'
+import { ShieldCheck, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, RotateCcw, XCircle, Handshake, Bitcoin, Users, Receipt, Gift, type LucideIcon } from 'lucide-react'
 import { useApp, type Txn } from '@/store/app'
 import { NumberTicker } from '@/components/fx'
 import { ngn } from '@/lib/utils'
@@ -25,6 +25,8 @@ export const txVisual = (t: Txn): { icon: LucideIcon; tone: Tone } => {
     case 'agent': return { icon: Handshake, tone: 'gold' }
     case 'crypto': return { icon: Bitcoin, tone: 'gold' }
     case 'sub': return { icon: Users, tone: 'blue' }
+    case 'bill': return { icon: Receipt, tone: 'gold' }
+    case 'giftcard': return { icon: Gift, tone: t.amount > 0 ? 'green' : 'gold' }
   }
 }
 

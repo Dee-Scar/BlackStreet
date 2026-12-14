@@ -22,7 +22,7 @@ const MobileShell = lazy(() => import('@/layouts/MobileShell'))
 
 type NavItem = { to: string; label: string; icon: LucideIcon; badge?: 'msg' | 'notes'; match?: string[] }
 const NAV: NavItem[] = [
-  { to: '/home', label: 'Home', icon: Home },
+  { to: '/home', label: 'Home', icon: Home, match: ['/home', '/bills', '/giftcards'] },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
   { to: '/marketplace', label: 'Marketplace', icon: Store },
   { to: '/p2p', label: 'P2P Escrow', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
