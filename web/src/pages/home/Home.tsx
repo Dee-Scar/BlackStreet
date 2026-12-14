@@ -54,10 +54,10 @@ export default function Home() {
               <h2 className="mt-3 font-display text-[34px] font-bold tracking-[-0.02em]">{greeting()}, {user.first}</h2>
               <p className="mt-2 text-[15px] text-ink-2">Rates moved in your favour overnight. USD/NGN is up 1.2% across verified merchants.</p>
             </div>
-            <div className="flex gap-2.5">
-              {[{ i: ArrowLeftRight, t: 'Exchange FX', to: '/fx' }, { i: Bitcoin, t: 'Buy crypto', to: '/crypto' }, { i: Handshake, t: 'Find an agent', to: '/agents' }, { i: Receipt, t: 'Pay bills', to: '/bills' }, { i: Gift, t: 'Gift cards', to: '/giftcards' }].map((a) => (
-                <Link key={a.t} to={a.to} className="group flex h-[76px] w-[112px] flex-col items-center justify-center gap-2 rounded-[12px] border border-line-strong bg-surface/70 text-[13px] font-semibold transition-all hover:-translate-y-0.5 hover:border-gold/60 hover:bg-gold/[0.06]">
-                  <a.i className="size-5 text-gold transition-transform group-hover:scale-110" />{a.t}
+            <div className="flex shrink-0 gap-2">
+              {[{ i: ArrowLeftRight, t: 'Exchange FX', to: '/fx' }, { i: Bitcoin, t: 'Buy crypto', to: '/crypto' }, { i: Receipt, t: 'Pay bills', to: '/bills' }, { i: Gift, t: 'Gift cards', to: '/giftcards' }].map((a) => (
+                <Link key={a.t} to={a.to} className="group flex h-[64px] w-[92px] flex-col items-center justify-center gap-1.5 rounded-[11px] border border-line-strong bg-surface/70 text-[12px] font-semibold transition-all hover:-translate-y-0.5 hover:border-gold/60 hover:bg-gold/[0.06]">
+                  <a.i className="size-[18px] text-gold transition-transform group-hover:scale-110" />{a.t}
                 </Link>
               ))}
             </div>
