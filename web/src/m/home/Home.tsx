@@ -63,8 +63,8 @@ export default function MHome() {
           {hide ? <span className="text-[34px] tracking-[0.2em]">••••••</span> : (
             <>
               <span className="text-[26px] text-ink-3">{usd ? '$' : '₦'}</span>
-              <NumberTicker value={Math.floor(shown)} className="text-[38px] leading-none tracking-[-0.02em]" />
-              <span className="text-[20px] text-ink-3">.{String(Math.round((shown % 1) * 100)).padStart(2, '0')}</span>
+              <NumberTicker value={Math.floor(Math.round(shown * 100) / 100)} className="text-[38px] leading-none tracking-[-0.02em]" />
+              <span className="text-[20px] text-ink-3">.{String(Math.round(shown * 100) % 100).padStart(2, '0')}</span>
             </>
           )}
         </div>

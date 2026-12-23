@@ -61,8 +61,8 @@ export default function BillReceipt() {
 
       <MBottomAction>
         <button type="button" disabled={saved} onClick={() => { if (save(r)) toast.success('Saved as beneficiary', { description: 'Pay again from the bills screen in one tap.' }) }}
-          className={mBtn.ghost + ' bg-transparent text-[15px] disabled:opacity-60'}>
-          {saved ? <Check className="size-[18px] text-green" /> : <Bookmark className="size-[18px]" />}{saved ? 'Saved' : 'Save as beneficiary'}
+          className={mBtn.ghost + ' whitespace-nowrap bg-transparent text-[15px] disabled:opacity-60'}>
+          {saved ? <Check className="size-[18px] text-green" /> : <Bookmark className="size-[18px]" />}{saved ? 'Saved' : 'Save biller'}
         </button>
         <button type="button" onClick={() => nav('/home')} className={mBtn.gold}><Check className="size-[18px]" />Done</button>
       </MBottomAction>

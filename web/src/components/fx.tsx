@@ -47,7 +47,7 @@ export function Item({ children, className, style }: { children: ReactNode; clas
 }
 
 /* Animated number (count-up) */
-export function NumberTicker({ value, format = (n: number) => n.toLocaleString(), className, duration = 1.2 }: { value: number; format?: (n: number) => string; className?: string; duration?: number }) {
+export function NumberTicker({ value, format = (n: number) => Math.round(n).toLocaleString(), className, duration = 1.2 }: { value: number; format?: (n: number) => string; className?: string; duration?: number }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true })
   const ok = useMotionOK()

@@ -60,8 +60,8 @@ export default function MWallet() {
               {hide ? <span className="pt-3"><Dots n={8} c="bg-ink size-[13px]" /></span> : (
                 <>
                   <span className="text-[26px] text-ink-3">₦</span>
-                  <NumberTicker value={Math.floor(total)} className="text-[38px] leading-none tracking-[-0.02em]" />
-                  <span className="text-[20px] text-ink-3">.{String(Math.round((total % 1) * 100)).padStart(2, '0')}</span>
+                  <NumberTicker value={Math.floor(Math.round(total * 100) / 100)} className="text-[38px] leading-none tracking-[-0.02em]" />
+                  <span className="text-[20px] text-ink-3">.{String(Math.round(total * 100) % 100).padStart(2, '0')}</span>
                 </>
               )}
             </m.div>
