@@ -2,6 +2,7 @@ import { m } from 'motion/react'
 import { ArrowRight, Play, Users, ShieldCheck, CheckCircle2, Wallet, Check } from 'lucide-react'
 import { PublicNav, PrototypeFooter } from './PublicChrome'
 import { Button, Badge, IconBox } from '@/components/ui'
+import { Aurora, FloatingCoins, Sparkles } from '@/components/welcomeArt'
 import { GridBackdrop, SplitHeadline, Spotlight, Magnetic, Shine, Stagger, Item, Marquee, NumberTicker } from '@/components/fx'
 
 const features = [
@@ -12,13 +13,25 @@ const features = [
 
 const tickers = ['USD/NGN 1,612.50 ▲0.4%', 'USDT/NGN 1,611.80 ▲0.2%', 'BTC ₦152.4M ▲1.8%', 'GHS/NGN 104.20 ▼0.1%', 'KES/NGN 12.48 ▲0.3%', 'ETH ₦5.62M ▲2.1%', 'ZAR/NGN 88.10 ▼0.2%', 'EUR/NGN 1,748.90 ▲0.5%']
 
+const COINS = [
+  { l: '₦', x: 1, y: 22, s: 64, d: 0 },
+  { l: '$', x: 9, y: 58, s: 46, d: 1.2 },
+  { l: '₿', x: 90, y: 14, s: 58, d: 0.6 },
+  { l: '₮', x: 93, y: 56, s: 44, d: 1.8 },
+  { l: '£', x: 83, y: 82, s: 34, d: 2.4 },
+  { l: '€', x: 4, y: 86, s: 32, d: 3 },
+]
+
 export default function Welcome() {
   return (
     <div className="flex min-h-screen flex-col">
       <PublicNav />
-      <main className="relative flex-1 overflow-hidden grain">
+      <main className="relative isolate flex-1 overflow-hidden grain">
+        <Aurora className="absolute" />
         <GridBackdrop />
         <section className="relative mx-auto max-w-[1160px] px-6 pt-16 pb-14 text-center">
+          <FloatingCoins coins={COINS} />
+          <Sparkles points={[[8, 12, 12], [93, 18, 10], [14, 78, 9], [88, 74, 12], [4, 46, 8], [97, 50, 7]]} />
           <m.div initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6, delay: 0.1 }}
             className="mx-auto inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-soft px-4 py-1.5 text-[13px] font-medium text-gold">
             <ShieldCheck className="size-4" /> Escrow-protected P2P · verified payment agents · trading communities

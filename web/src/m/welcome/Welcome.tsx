@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { ShieldCheck, Users, Radio, CircleCheck, ArrowRight, type LucideIcon } from 'lucide-react'
+import { CircleCheck, ArrowRight } from 'lucide-react'
+import { EscrowScene, AgentsScene, CommunityScene, Aurora, Sparkles } from '@/components/welcomeArt'
 import { BMark } from '@/components/brand'
 import { MBrand } from '@/components/mobile'
 import { mBtn } from '@/m/p2p/shared'
 import { cn } from '@/lib/utils'
 
-const slides: { icon: LucideIcon; title: [string, string]; sub: string; points: string[] }[] = [
-  { icon: ShieldCheck, title: ['Trade with people,', 'not with risk'], sub: 'Escrow holds every naira until both sides are satisfied.', points: ['Funds locked the moment an order opens', 'Release only on confirmed payment', 'Disputes reviewed by real moderators'] },
-  { icon: Users, title: ['Verified agents in', 'every corridor'], sub: 'Hand the hard part to vetted payment agents.', points: ['Rated, bonded and KYC-verified', 'Local payout rails in 14 countries', 'Track every request end to end'] },
-  { icon: Radio, title: ['Learn, earn and', 'grow together'], sub: 'Communities, live rooms and signals from traders who deliver.', points: ['Free and paid private groups', 'Live audio rooms with experts', 'Market intel built into your feed'] },
+const slides: { Scene: () => React.JSX.Element; tone: 'gold' | 'blue' | 'green'; title: [string, string]; sub: string; points: string[] }[] = [
+  { Scene: EscrowScene, tone: 'green', title: ['Trade with people,', 'not with risk'], sub: 'Escrow holds every naira until both sides are satisfied.', points: ['Funds locked the moment an order opens', 'Release only on confirmed payment', 'Disputes reviewed by real moderators'] },
+  { Scene: AgentsScene, tone: 'blue', title: ['Verified agents in', 'every corridor'], sub: 'Hand the hard part to vetted payment agents.', points: ['Rated, bonded and KYC-verified', 'Local payout rails in 14 countries', 'Track every request end to end'] },
+  { Scene: CommunityScene, tone: 'gold', title: ['Learn, earn and', 'grow together'], sub: 'Communities, live rooms and signals from traders who deliver.', points: ['Free and paid private groups', 'Live audio rooms with experts', 'Market intel built into your feed'] },
 ]
 
 const AUTO_MS = 4500
@@ -33,7 +34,15 @@ export default function Welcome() {
 
 function Splash() {
   return (
-    <m.div exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="relative flex min-h-dvh flex-col items-center justify-center">
+    <m.div exit={{ opacity: 0 }} transition={{ duration: 0.35 }} className="relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden">
+      <Aurora />
+      <div aria-hidden className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+        {[0, 1, 2].map((k) => (
+          <m.span key={k} className="absolute top-1/2 left-1/2 size-[90px] -translate-x-1/2 -translate-y-1/2 rounded-[26px] border border-gold/50"
+            initial={{ scale: 1, opacity: 0 }} animate={{ scale: 3.2, opacity: [0, 0.6, 0] }} transition={{ duration: 2.4, delay: 0.3 + k * 0.5, repeat: Infinity, ease: 'easeOut' }} />
+        ))}
+      </div>
+      <Sparkles points={[[22, 30, 10], [76, 26, 8], [16, 64, 7], [82, 60, 11], [50, 18, 6], [60, 76, 8]]} />
       <m.div initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
         <BMark size={76} className="rounded-[20px]" />
       </m.div>
@@ -65,7 +74,8 @@ function Carousel() {
   const last = i === slides.length - 1
 
   return (
-    <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-8 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+    <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative isolate mx-auto flex min-h-dvh max-w-[480px] flex-col overflow-x-hidden px-8 pt-[max(12px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))]">
+      <Aurora tone={s.tone} />
       <div className="-mx-3 flex h-[52px] items-center justify-between">
         <MBrand />
         {i > 0 && <button type="button" onClick={() => nav('/signup')} className="px-1 text-sm text-ink-3 active:text-ink">Skip</button>}
@@ -77,14 +87,10 @@ function Carousel() {
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           <m.div key={i} custom={dir} initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-1 flex-col">
-            <div className="relative mt-[8vh] grid place-items-center">
-              <div aria-hidden className="absolute size-[260px] rounded-full bg-[radial-gradient(circle,#d5ad6233_0%,#d5ad6210_40%,transparent_70%)]" />
-              <m.div initial={{ scale: 0.85 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 16 }}
-                className="relative grid size-[128px] place-items-center rounded-full border-[1.5px] border-gold/80 bg-surface">
-                <s.icon className="size-11 text-gold" strokeWidth={1.6} />
-              </m.div>
+            <div className="mt-[3vh] h-[270px] [@media(max-height:740px)]:h-[220px]">
+              <div className="origin-top [@media(max-height:740px)]:scale-[0.81]"><s.Scene /></div>
             </div>
-            <h1 className="mt-[8vh] text-center font-display text-[25px] font-extrabold leading-[1.2] tracking-[-0.03em]">{s.title[0]}<br />{s.title[1]}</h1>
+            <h1 className="mt-[4vh] text-center font-display text-[25px] font-extrabold leading-[1.2] tracking-[-0.03em]">{s.title[0]}<br />{s.title[1]}</h1>
             <p className="mx-auto mt-2.5 max-w-[310px] text-center text-[14.5px] leading-relaxed text-ink-3">{s.sub}</p>
             <ul className="mt-5 space-y-2.5">
               {s.points.map((p, k) => (
