@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { Avatar, Button, Modal, Verified } from '@/components/ui'
 import { threads, useChat, type Thread } from '@/data/messages'
+import { fxMerchantById } from '@/data/markets'
 import { agentById } from '@/data/agents'
 import { sellerById } from '@/data/p2p'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,8 @@ function adHoc(id: string): Thread | undefined {
   if (a) return { id, name: a.name, kind: 'Agents', verified: true, online: a.online, preview: 'Start the conversation', when: 'now', unread: 0, tag: 'Agent', tagTone: 'neutral', messages: [{ id: 's', from: 'system', text: `You are now chatting with ${a.name}. Keep every agreement in this chat.`, at: '' }] }
   const s = sellerById(id)
   if (s) return { id, name: s.name, kind: 'Orders', verified: s.verified, online: true, preview: 'Start the conversation', when: 'now', unread: 0, tag: 'Merchant', tagTone: 'neutral', messages: [{ id: 's', from: 'system', text: `You are now chatting with ${s.name}. Trades still go through P2P escrow.`, at: '' }] }
+  const f = fxMerchantById(id)
+  if (f) return { id, name: f.name, kind: 'Orders', verified: f.verified, online: f.status !== 'offline', preview: 'Start the conversation', when: 'now', unread: 0, tag: 'FX merchant', tagTone: 'neutral', messages: [{ id: 's', from: 'system', text: `You are now chatting with ${f.name}. Every exchange still goes through FX escrow.`, at: '' }] }
 }
 
 export default function Messages() {

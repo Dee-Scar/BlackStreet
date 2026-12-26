@@ -37,7 +37,7 @@ export default function Home() {
     { icon: ArrowLeftRight, t: 'FX Exchange', s: '34 live offers', to: '/fx', tone: 'neutral' as const },
     { icon: Bitcoin, t: 'Crypto', s: '18 assets', to: '/crypto', tone: 'gold' as const },
     { icon: Handshake, t: 'Payment Agents', s: '126 verified', to: '/agents', tone: 'green' as const },
-    { icon: Store, t: 'Merchants', s: 'All categories', to: '/marketplace', tone: 'blue' as const },
+    { icon: Store, t: 'Merchants', s: 'Verified FX desks', to: '/merchants', tone: 'blue' as const },
   ]
   const covers: Record<string, string> = { 'lagos-fx': '/img/c2.webp', 'afro-crypto': '/img/c3.webp', 'importers-guild': '/img/c4.webp' }
   const trending = communities.filter((c) => covers[c.id])

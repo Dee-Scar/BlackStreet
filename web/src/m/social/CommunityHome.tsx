@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { BellOff, Bell, FileText, Heart, Lock, LogOut, MessageCircle, MoreHorizontal, Pencil, Radio, SearchX, SendHorizonal, Share2, Star, TrendingUp, TriangleAlert, Award, Pin } from 'lucide-react'
+import { BellOff, Bell, FileText, Heart, Link2, Lock, LogOut, MessageCircle, MoreHorizontal, Paperclip, Pencil, Radio, SearchX, Share2, Star, TrendingUp, TriangleAlert, Award, Pin, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
 import { Avatar } from '@/components/ui'
 import { MHeader, MIconBtn, MSheet, useHasTabBar } from '@/components/mobile'
 import { communityById, rooms } from '@/data/social'
-import { cn, ngn } from '@/lib/utils'
+import { ago, cn, ngn } from '@/lib/utils'
+import { usePosts, type MyPost } from '@/store/posts'
 import { mBtn } from '@/m/p2p/shared'
 import { GroupTile, MJoinSheet } from './shared'
 
 type Tag = 'Signal' | 'Alert' | 'Recap' | 'Pinned'
-type Post = { id: string; author: string; time: string; text: string; likes: number; comments: number; tag?: Tag }
+type Post = { id: string; author: string; time: string; text: string; likes: number; comments: number; tag?: Tag; image?: string; poll?: string[]; file?: string; link?: string; mine?: boolean }
+const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, time: ago(p.at) === 'just now' ? 'just now' : `${ago(p.at)} ago`, text: p.text, likes: 0, comments: 0, tag: p.pinned ? 'Pinned' : p.kind === 'Signal' || p.kind === 'Alert' || p.kind === 'Recap' ? p.kind : undefined, image: p.image, poll: p.poll, file: p.file, link: p.link, mine: true })
 const TAG: Record<Tag, { c: string; I: typeof TrendingUp }> = {
   Signal: { c: 'border-gold/40 bg-gold/10 text-gold', I: TrendingUp },
   Alert: { c: 'border-amber/40 bg-amber/10 text-amber', I: TriangleAlert },
@@ -34,12 +36,12 @@ export default function MCommunityHome() {
   const c = communityById(id)
   const joined = useApp((s) => s.joined.includes(id))
   const toggleJoin = useApp((s) => s.toggleJoin)
-  const user = useApp((s) => s.user)
   const tabs = useHasTabBar()
   const [tab, setTab] = useState<'feed' | 'signals' | 'rooms' | 'files'>('feed')
-  const [posts, setPosts] = useState<Post[]>(() => (c ? seed(c.owner) : []))
+  const myPosts = usePosts((s) => s.posts)
+  const hasDraft = usePosts((s) => !!s.drafts[id])
+  const posts = c ? [...myPosts.filter((p) => p.community === id && p.pinned).map(fromMine), ...myPosts.filter((p) => p.community === id && !p.pinned).map(fromMine), ...seed(c.owner)] : []
   const [liked, setLiked] = useState<string[]>([])
-  const [draft, setDraft] = useState('')
   const [menu, setMenu] = useState(false)
   const [muted, setMuted] = useState(false)
   const [pay, setPay] = useState(false)
@@ -53,11 +55,6 @@ export default function MCommunityHome() {
   const locked = !joined && (c.private || c.price > 0)
   const join = () => (c.price ? setPay(true) : (toggleJoin(c.id), toast.success(`You joined ${c.name}`)))
   const shown = tab === 'signals' ? posts.filter((p) => p.tag === 'Signal' || p.tag === 'Alert') : posts
-  const post = () => {
-    const t = draft.trim(); if (!t) return
-    setPosts((p) => [{ id: String(Date.now()), author: user.name, time: 'just now', text: t, likes: 0, comments: 0 }, ...p])
-    setDraft(''); toast.success('Posted to the desk')
-  }
   const share = async () => { try { await navigator.share?.({ title: c.name, url: location.href }) } catch { /* dismissed */ } }
 
   return (
@@ -90,10 +87,13 @@ export default function MCommunityHome() {
                 <div key={p.id} className="rounded-[16px] border border-line bg-surface p-4">
                   <div className="flex items-center gap-3">
                     <Avatar name={p.author} size={36} />
-                    <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold">{p.author}</p><p className="text-xs text-ink-3">{p.time}</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold">{p.author}{p.mine && <span className="ml-1.5 text-xs font-medium text-gold">You</span>}</p><p className="text-xs text-ink-3">{p.time}</p></div>
                     {tg && <span className={cn('flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold', tg.c)}><tg.I className="size-3" />{p.tag}</span>}
                   </div>
-                  <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{p.text}</p>
+                  <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{p.text}</p>
+                  {p.image && <img src={p.image} alt="" className="mt-3 max-h-64 w-full rounded-[12px] border border-line object-cover" />}
+                  {p.poll && <div className="mt-3 space-y-1.5">{p.poll.map((o) => <button key={o} type="button" onClick={() => toast.success('Vote recorded', { description: o })} className="flex h-10 w-full items-center rounded-[10px] border border-line-strong bg-surface-2 px-3.5 text-left text-sm font-medium active:border-gold/60">{o}</button>)}</div>}
+                  {(p.file || p.link) && <div className="mt-3 flex flex-wrap gap-2 text-xs">{p.file && <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5"><Paperclip className="size-3.5 text-gold" />{p.file}</span>}{p.link && <a href={p.link} target="_blank" rel="noreferrer" className="flex max-w-full items-center gap-1.5 truncate rounded-full bg-surface-3 px-3 py-1.5 text-gold"><Link2 className="size-3.5" />{p.link.replace(/^https?:\/\//, '')}</a>}</div>}
                   <div className="mt-3 flex items-center gap-5 text-xs text-ink-3">
                     <button type="button" onClick={() => setLiked((l) => (on ? l.filter((x) => x !== p.id) : [...l, p.id]))} className={cn('flex items-center gap-1.5', on && 'text-red')}><m.span key={String(on)} initial={{ scale: 0.6 }} animate={{ scale: 1 }}><Heart className="size-4" fill={on ? 'currentColor' : 'none'} /></m.span>{p.likes + (on ? 1 : 0)}</button>
                     <span className="flex items-center gap-1.5"><MessageCircle className="size-4" />{p.comments}</span>
@@ -131,11 +131,11 @@ export default function MCommunityHome() {
         <>
           <div aria-hidden className="h-20" />
           <div className="fixed inset-x-0 z-30 bg-gradient-to-t from-bg via-bg/95 to-transparent px-5 pt-5 pb-3" style={{ bottom: tabs ? 'calc(82px + env(safe-area-inset-bottom))' : 'env(safe-area-inset-bottom)' }}>
-            <form onSubmit={(e) => { e.preventDefault(); post() }} className="mx-auto flex h-12 max-w-[440px] items-center gap-3 rounded-full border border-line-strong bg-surface px-4 focus-within:border-gold/60">
-              <Pencil className="size-4 text-ink-3" />
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Share an update with the desk…" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-3" />
-              <button type="submit" aria-label="Post" disabled={!draft.trim()} className="text-gold disabled:text-ink-3"><SendHorizonal className="size-[18px]" /></button>
-            </form>
+            <button type="button" onClick={() => nav(`/communities/${c.id}/post`)} className="mx-auto flex h-12 w-full max-w-[440px] items-center gap-3 rounded-full border border-line-strong bg-surface px-4 text-left active:border-gold/60">
+              <Pencil className="size-4 text-gold" />
+              <span className="min-w-0 flex-1 truncate text-sm text-ink-3">{hasDraft ? 'Continue your draft…' : 'Share an update with the desk…'}</span>
+              <ChevronRight className="size-[18px] text-ink-3" />
+            </button>
           </div>
         </>
       )}

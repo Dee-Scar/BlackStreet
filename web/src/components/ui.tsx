@@ -113,9 +113,9 @@ export const statusMeta: Record<TxStatus, { label: string; tone: Tone; icon: Luc
   failed: { label: 'Payment failed', tone: 'red', icon: XCircle },
   awaiting_agent: { label: 'Awaiting agent', tone: 'amber', icon: Clock },
 }
-export const StatusBadge = ({ status, className }: { status: TxStatus; className?: string }) => {
+export const StatusBadge = ({ status, className, label }: { status: TxStatus; className?: string; label?: string }) => {
   const s = statusMeta[status]
-  return <Badge tone={s.tone} icon={s.icon} className={className}>{s.label}</Badge>
+  return <Badge tone={s.tone} icon={s.icon} className={className}>{label ?? s.label}</Badge>
 }
 
 /* ───────────────────────── Avatar & icon boxes ───────────────────────── */

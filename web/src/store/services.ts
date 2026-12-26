@@ -55,6 +55,7 @@ type S = {
   buyGift: (p: { brand: string; usd: number; qty: number; rate: number }) => GiftPurchase
   sellGift: (p: Omit<GiftOrder, 'id' | 'status' | 'createdAt' | 'ngn'>) => GiftOrder
   settleGift: (id: string) => void
+  cancelGift: (id: string) => void
   redeem: (code: string, amount: number) => void
 }
 
@@ -131,6 +132,14 @@ export const useServices = create<S>()(
         app.adjustWallet({ pending: -o.ngn, available: o.ngn }, undefined, { kind: 'success', title: 'Gift card verified', body: `₦${o.ngn.toLocaleString()} released to your wallet.`, to: `/giftcards/orders/${o.id}` })
         useApp.setState((s) => ({ txns: s.txns.map((t) => (t.id === o.id ? { ...t, status: 'completed' } : t)) }))
         set((s) => ({ giftOrders: s.giftOrders.map((x) => (x.id === id ? { ...x, status: 'paid', paidAt: Date.now() } : x)) }))
+      },
+
+      cancelGift: (id) => {
+        const o = get().giftOrders.find((x) => x.id === id)
+        if (!o || o.status !== 'verifying') return
+        useApp.getState().adjustWallet({ pending: -o.ngn }, undefined, { kind: 'info', title: 'Gift card sale cancelled', body: `${o.brand} ${o.usd} — the card was returned to you and the buyer refunded.`, to: `/giftcards/orders/${o.id}` })
+        useApp.setState((s) => ({ txns: s.txns.map((t) => (t.id === o.id ? { ...t, status: 'cancelled', amount: 0 } : t)) }))
+        set((s) => ({ giftOrders: s.giftOrders.map((x) => (x.id === id ? { ...x, status: 'rejected' } : x)) }))
       },
 
       redeem: (code, amount) => {

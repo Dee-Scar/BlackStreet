@@ -24,7 +24,7 @@ type NavItem = { to: string; label: string; icon: LucideIcon; badge?: 'msg' | 'n
 const NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: Home, match: ['/home', '/bills', '/giftcards'] },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/marketplace', label: 'Marketplace', icon: Store },
+  { to: '/marketplace', label: 'Marketplace', icon: Store, match: ['/marketplace', '/merchants'] },
   { to: '/p2p', label: 'P2P Escrow', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
   { to: '/agents', label: 'Payment Agents', icon: Handshake },
   { to: '/fx', label: 'FX Exchange', icon: ArrowLeftRight },
@@ -90,7 +90,7 @@ function Sidebar() {
         )}
       </div>
       <div className="relative flex items-center gap-3 border-t border-line px-4 py-4">
-        <Avatar name={user.name} size={36} />
+        <Avatar name={user.name} src={user.avatar} size={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{user.name}</p>
           <p className="truncate text-xs text-ink-3">{user.handle}</p>
@@ -264,7 +264,7 @@ function Topbar() {
       <span className="h-7 w-px bg-line" />
       <div className="relative">
         <button onClick={() => setMenu((v) => !v)} className="flex h-[42px] items-center gap-2.5 rounded-full border border-line bg-surface-2/60 pr-3.5 pl-1 transition-colors hover:border-line-strong">
-          <Avatar name={user.name} size={34} />
+          <Avatar name={user.name} src={user.avatar} size={34} />
           <span className="text-sm font-medium">{user.first}</span>
           <ChevronDown className={cn('size-4 text-ink-3 transition-transform', menu && 'rotate-180')} />
         </button>
@@ -272,7 +272,7 @@ function Topbar() {
           {menu && (
             <Popover onClose={() => setMenu(false)} className="top-12 right-0 w-64">
               <div className="flex items-center gap-3 px-3 py-3">
-                <Avatar name={user.name} size={38} />
+                <Avatar name={user.name} src={user.avatar} size={38} />
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 truncate text-sm font-semibold">{user.name}{user.tier >= 2 && <BadgeCheck className="size-4 text-gold" />}</p>
                   <p className="truncate text-xs text-ink-3">{user.email}</p>

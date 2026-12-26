@@ -102,7 +102,7 @@ export default function MLiveRoom() {
         })}
         {hand && (
           <m.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center">
-            <span className="relative"><Avatar name={user.name} size={60} /><span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-gold text-on-gold"><Hand className="size-3.5" /></span></span>
+            <span className="relative"><Avatar name={user.name} src={user.avatar} size={60} /><span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-gold text-on-gold"><Hand className="size-3.5" /></span></span>
             <p className="mt-2 text-[13px] font-medium">You</p><p className="text-[11px] text-gold">Hand raised</p>
           </m.div>
         )}

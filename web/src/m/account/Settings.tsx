@@ -70,7 +70,7 @@ function Menu() {
   return (
     <>
       <button type="button" onClick={() => nav('/settings/account')} className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface p-4 text-left">
-        <Avatar name={user.name} size={44} />
+        <Avatar name={user.name} src={user.avatar} size={44} />
         <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{user.name}</span><span className="block truncate text-xs text-ink-3">{user.email}</span></span>
         <ChevronRight className="size-4 text-ink-3" />
       </button>

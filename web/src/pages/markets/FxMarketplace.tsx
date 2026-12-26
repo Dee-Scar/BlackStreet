@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { ArrowLeftRight, Info, Search, TrendingUp, Landmark, ChevronDown, CircleCheck, Clock, XCircle, MessageSquareQuote, Send, Check, FileQuestion } from 'lucide-react'
+import { ArrowLeftRight, Info, Search, TrendingUp, Landmark, ChevronDown, CircleCheck, Clock, XCircle, MessageSquareQuote, Send, Check, FileQuestion, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { Avatar, Badge, Button, Empty, Modal, Row, Segmented, Textarea, Verified, type Tone } from '@/components/ui'
@@ -35,6 +36,7 @@ export default function FxMarketplace() {
   useTitle('BlackStreet FX', 'Compare indicative rates from verified merchants')
   const { enquiries, add, patch } = useFx()
   const [mode, setMode] = useState<'buy' | 'sell'>('buy')
+  const nav = useNavigate()
   const [from, setFrom] = useState<Ccy>('USD')
   const [to, setTo] = useState<Ccy>('NGN')
   const [amount, setAmount] = useState('5,000.00')
@@ -106,7 +108,8 @@ export default function FxMarketplace() {
                     <Avatar name={o.name} size={40} />
                     <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-[15px] font-semibold">{o.name}{o.verified && <Verified />}</p><p className="text-xs text-ink-3">{o.trades.toLocaleString()} trades · {o.completion}% completion · ~{o.eta} min</p></div>
                     <div className="text-right"><p className={cn('text-[11px]', i === 0 && sort === 'Best rate' ? 'text-gold' : 'text-ink-3')}>{i === 0 && sort === 'Best rate' ? 'Best indicative rate' : 'Indicative rate'}</p><p className="font-display text-lg font-bold num">{fmtC(to, o.rate, dp)}</p></div>
-                    <Button variant="outline" onClick={() => setEnq(o)}>Enquire</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setEnq(o)}>Enquire</Button>
+                    <Button icon={ShieldCheck} disabled={!amt || from === to || o.status === 'offline'} title={o.status === 'offline' ? 'Merchant is offline' : undefined} onClick={() => nav(`/fx/trade/${o.id}?from=${from}&to=${to}&amt=${amt}`)}>Trade</Button>
                   </m.div>
                 ))}
               </AnimatePresence>

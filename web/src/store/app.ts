@@ -9,7 +9,7 @@ export type TxStatus =
   | 'completed' | 'processing' | 'reserved' | 'awaiting_seller' | 'awaiting_buyer'
   | 'disputed' | 'refunded' | 'released' | 'cancelled' | 'failed' | 'awaiting_agent'
 
-export type TxKind = 'escrow' | 'p2p' | 'deposit' | 'withdrawal' | 'transfer' | 'release' | 'refund' | 'agent' | 'crypto' | 'sub' | 'cancel' | 'bill' | 'giftcard'
+export type TxKind = 'escrow' | 'p2p' | 'deposit' | 'withdrawal' | 'transfer' | 'release' | 'refund' | 'agent' | 'crypto' | 'sub' | 'cancel' | 'bill' | 'giftcard' | 'fx'
 
 export type Txn = {
   id: string
@@ -78,6 +78,12 @@ export type User = {
   twoFA: boolean
   focus: string[]
   extras: string[]
+  bio?: string
+  country?: string
+  /** small data-URL photo; absent = initials */
+  avatar?: string
+  language?: string
+  tz?: string
 }
 
 export type AgentRequest = {

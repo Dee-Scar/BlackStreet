@@ -335,7 +335,7 @@ function AccountTab() {
       <div className="space-y-5 pt-[68px]">
         <Reveal delay={0.1}>
           <div className="card p-6 text-center">
-            <Avatar name={user.name} size={72} className="mx-auto" online />
+            <Avatar name={user.name} src={user.avatar} size={72} className="mx-auto" online />
             <div className="mt-3 font-display text-lg font-bold">{user.name}</div>
             <div className="font-mono text-sm text-ink-3">{user.handle}</div>
             <div className="mt-3 flex justify-center gap-2">{locked && <Verified />}<Badge tone="gold">Tier {user.tier}</Badge></div>

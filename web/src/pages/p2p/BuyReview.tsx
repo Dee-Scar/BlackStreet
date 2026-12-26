@@ -50,7 +50,7 @@ export default function BuyReview() {
         <div className="space-y-5">
           <Panel title="Parties">
             <div className="flex items-center gap-4 border-b border-line pb-4">
-              <Avatar name={user.name} size={42} />
+              <Avatar name={user.name} src={user.avatar} size={42} />
               <div><p className="text-[10px] font-semibold tracking-[0.14em] text-ink-3">{selling ? 'SELLER (YOU)' : 'BUYER (YOU)'}</p><p className="font-display text-[16px] font-semibold">{user.name}</p><p className="text-xs text-ink-3">{user.handle} · {selling ? `releasing ${usdtFmt(qty)} USDT` : `paying ${ngn(amt)} by ${method.toLowerCase()}`}</p></div>
             </div>
             <div className="flex items-center gap-4 pt-4">

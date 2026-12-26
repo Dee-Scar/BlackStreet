@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 /* Bottom tabs, as in BS.pen (M28.1 Home etc.) */
 const TABS: { to: string; label: string; icon: LucideIcon; match: string[] }[] = [
   { to: '/home', label: 'Home', icon: Home, match: ['/home', '/bills', '/giftcards'] },
-  { to: '/marketplace', label: 'Market', icon: Store, match: ['/marketplace', '/fx', '/crypto', '/agents', '/communities', '/live'] },
+  { to: '/marketplace', label: 'Market', icon: Store, match: ['/marketplace', '/fx', '/merchants', '/crypto', '/agents', '/communities', '/live'] },
   { to: '/wallet', label: 'Wallet', icon: Wallet, match: ['/wallet'] },
   { to: '/p2p', label: 'P2P', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
   { to: '/profile', label: 'Profile', icon: CircleUser, match: ['/profile', '/settings', '/notifications', '/messages', '/verification'] },
@@ -19,7 +19,7 @@ const FULLSCREEN = [
   /^\/p2p\/buy\//, /^\/p2p\/sellers\//, /^\/p2p\/orders\/[^/]+$/, /^\/p2p\/sell\//, /^\/p2p\/offers\/new/,
   /^\/disputes\//, /^\/agents\/[^/]+\/fund\//, /^\/agents\/(?!requests)[^/]+$/, /^\/agents\/requests\//,
   /^\/crypto\/[^/]+/, /^\/settings/, /^\/live\/[^/]+/, /^\/verification/,
-  /^\/bills\/.+/, /^\/giftcards\/.+/,
+  /^\/bills\/.+/, /^\/giftcards\/.+/, /^\/fx\/.+/, /^\/communities\/[^/]+\/post/, /^\/profile\/edit/,
 ]
 
 export function MobileTabBar() {

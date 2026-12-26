@@ -5,7 +5,8 @@ import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
 import { Avatar } from '@/components/ui'
 import { MHeader, MIconBtn, MSection } from '@/components/mobile'
-import { assets, NGN_PER_USD, useLivePrices } from '@/data/markets'
+import { assets, deskRate, fxMerchants, NGN_PER_USD, useLivePrices } from '@/data/markets'
+import { STATUS, tradeLink } from '@/m/markets/Merchants'
 import { offers, sellerById } from '@/data/p2p'
 import { rooms } from '@/data/social'
 import { cn, ngn } from '@/lib/utils'
@@ -69,6 +70,21 @@ export default function MMarketplace() {
           </m.button>
         ))}
       </div>
+
+      <MSection title="Top merchants" action="All merchants" onAction={() => nav('/merchants')}>
+        <div className="space-y-2.5">
+          {fxMerchants.filter((x) => x.status !== 'offline').slice(0, 2).map((x) => (
+            <div key={x.id} className="flex items-center gap-3 rounded-[14px] border border-line bg-surface px-3.5 py-3">
+              <Avatar name={x.name} size={36} />
+              <button type="button" onClick={() => nav('/merchants')} className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-[15px] font-semibold">{x.name}</span>
+                <span className="flex items-center gap-1.5 text-xs text-ink-3"><span className={cn('size-1.5 rounded-full bg-current', STATUS[x.status][1])} />{ngn(deskRate(x, 'USD', 'NGN'))} / $1 · ~{x.eta} min</span>
+              </button>
+              <button type="button" onClick={() => nav(tradeLink(x.id))} className="h-9 rounded-[10px] bg-gold px-3.5 text-[13px] font-semibold text-on-gold active:scale-95">Trade</button>
+            </div>
+          ))}
+        </div>
+      </MSection>
 
       <MSection title="Best USDT rates" action="See all" onAction={() => nav('/p2p')}>
         <div className="space-y-2.5">

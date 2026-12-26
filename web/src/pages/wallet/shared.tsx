@@ -27,6 +27,7 @@ export const txVisual = (t: Txn): { icon: LucideIcon; tone: Tone } => {
     case 'sub': return { icon: Users, tone: 'blue' }
     case 'bill': return { icon: Receipt, tone: 'gold' }
     case 'giftcard': return { icon: Gift, tone: t.amount > 0 ? 'green' : 'gold' }
+    case 'fx': return { icon: ArrowLeftRight, tone: t.amount > 0 ? 'green' : 'gold' }
   }
 }
 

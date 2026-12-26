@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import { Share2, PenLine, ShieldCheck, Zap, Clock, Award, Star, BadgeCheck, Trophy, Users, Gavel, CalendarDays, MapPin, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
-import { Avatar, Badge, Button, Empty, IconBox, Modal, Panel, Field, Tabs, type Tone, Textarea, Verified } from '@/components/ui'
+import { Avatar, Badge, Button, Empty, IconBox, Panel, Tabs, type Tone, Verified } from '@/components/ui'
+import { DEFAULT_BIO } from '@/m/account/EditProfile'
 import { NumberTicker, Page, Reveal, Stagger, Item, GridBackdrop, Spotlight } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { communities } from '@/data/social'
@@ -27,11 +28,9 @@ export default function Profile() {
   const orders = useApp((s) => s.orders)
   const myOffers = useApp((s) => s.myOffers)
   const joined = useApp((s) => s.joined)
-  const setUser = useApp((s) => s.setUser)
+  const nav = useNavigate()
   const [tab, setTab] = useState<Tab>('trades')
-  const [edit, setEdit] = useState(false)
-  const [draft, setDraft] = useState({ name: user.name, handle: user.handle, bio: 'P2P trader · USDT ↔ NGN · fast releases, 9am–10pm WAT' })
-  const [bio, setBio] = useState(draft.bio)
+  const bio = user.bio ?? DEFAULT_BIO
   useTitle('Profile', 'How other traders see you')
 
   const done = orders.filter((o) => o.status === 'completed').length
@@ -59,7 +58,7 @@ export default function Profile() {
             <div className="-mt-12 flex items-end gap-5">
               <m.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}
                 className="rounded-full bg-bg p-1.5 ring-2 ring-gold/60">
-                <Avatar name={user.name} size={96} online />
+                <Avatar name={user.name} src={user.avatar} size={96} online />
               </m.div>
               <div className="pb-1">
                 <div className="flex items-center gap-2.5">
@@ -69,7 +68,7 @@ export default function Profile() {
                 </div>
                 <div className="mt-1 flex items-center gap-4 text-sm text-ink-2">
                   <span className="font-mono">{user.handle}</span>
-                  <span className="flex items-center gap-1.5"><MapPin className="size-3.5" />Lagos, NG</span>
+                  <span className="flex items-center gap-1.5"><MapPin className="size-3.5" />{user.country ?? 'Nigeria'}</span>
                   <span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Joined Mar 2024</span>
                   <span className="flex items-center gap-1.5"><Clock className="size-3.5" />Usually replies in 2 min</span>
                 </div>
@@ -78,7 +77,7 @@ export default function Profile() {
             </div>
             <div className="flex gap-2.5">
               <Button variant="secondary" icon={Share2} onClick={() => { copy(`https://blackstreet.app/u/${user.handle.replace('@', '')}`); toast.success('Profile link copied') }}>Share</Button>
-              <Button icon={PenLine} onClick={() => setEdit(true)}>Edit profile</Button>
+              <Button icon={PenLine} onClick={() => nav('/profile/edit')}>Edit profile</Button>
             </div>
           </div>
         </section>
@@ -224,19 +223,6 @@ export default function Profile() {
         </div>
       </div>
 
-      <Modal open={edit} onClose={() => setEdit(false)}>
-        <h3 className="font-display text-lg font-bold">Edit profile</h3>
-        <p className="mt-1 text-sm text-ink-2">This is what other traders see on your offers and orders.</p>
-        <div className="mt-5 space-y-4">
-          <Field label="Display name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <Field label="Username" value={draft.handle} onChange={(e) => setDraft({ ...draft, handle: '@' + e.target.value.replace(/^@+/, '').replace(/\s/g, '') })} />
-          <Textarea label="Bio" rows={3} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} />
-        </div>
-        <div className="mt-6 flex justify-end gap-2.5">
-          <Button variant="ghost" onClick={() => setEdit(false)}>Cancel</Button>
-          <Button disabled={!draft.name.trim()} onClick={() => { setUser({ name: draft.name.trim(), first: draft.name.trim().split(' ')[0], handle: draft.handle }); setBio(draft.bio); setEdit(false); toast.success('Profile updated') }}>Save changes</Button>
-        </div>
-      </Modal>
     </Page>
   )
 }

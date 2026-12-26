@@ -39,8 +39,8 @@ export default function MProfile() {
     <div>
       <MHeader title="Profile" right={<><ThemeToggle /><MIconBtn icon={Settings} label="Settings" onClick={() => nav('/settings/menu')} /></>} />
       <m.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[18px] border border-line bg-surface p-4">
-        <button type="button" onClick={() => nav('/settings/account')} className="flex w-full items-center gap-3.5 text-left">
-          <Avatar name={user.name} size={56} />
+        <button type="button" onClick={() => nav('/profile/edit')} className="flex w-full items-center gap-3.5 text-left">
+          <Avatar name={user.name} src={user.avatar} size={56} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2 font-display text-[19px] font-bold"><span className="truncate">{user.name}</span>{user.tier >= 2 && <Verified compact />}</span>
             <span className="block truncate text-xs text-ink-3">{user.handle} · member since 2024</span>

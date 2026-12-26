@@ -8,10 +8,12 @@ import { useApp } from '@/store/app'
 import { Avatar, Badge, Button, Empty, Modal, Panel, Tabs, Verified } from '@/components/ui'
 import { LiveDot, Shine } from '@/components/fx'
 import { communityById, rooms, scheduled } from '@/data/social'
-import { cn, copy, ngn } from '@/lib/utils'
+import { ago, cn, copy, ngn } from '@/lib/utils'
+import { usePosts, type MyPost } from '@/store/posts'
 import { JoinPaidModal } from './JoinModal'
 
-type Post = { id: string; author: string; role?: string; time: string; text: string; likes: number; comments: number; pinned?: boolean; rate?: { pair: string; buy: string; sell: string }; poll?: { q: string; opts: [string, number][] } }
+type Post = { id: string; author: string; role?: string; time: string; text: string; likes: number; comments: number; pinned?: boolean; rate?: { pair: string; buy: string; sell: string }; poll?: { q: string; opts: [string, number][] }; image?: string; file?: string; link?: string; kind?: string; mine?: boolean }
+const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, role: 'You', time: ago(p.at), text: p.text, likes: 0, comments: 0, pinned: p.pinned, image: p.image, file: p.file, link: p.link, kind: p.kind === 'Update' || p.kind === 'Poll' ? undefined : p.kind, mine: true, poll: p.poll ? { q: '', opts: p.poll.map((o) => [o, 0] as [string, number]) } : undefined })
 const seedPosts = (owner: string): Post[] => [
   { id: 'p1', author: owner, role: 'Owner', time: '2h', pinned: true, text: 'Welcome to everyone who joined this week. Read the rules before posting rates — every rate needs a source and timestamp. Trades happen through P2P escrow only.', likes: 184, comments: 22 },
   { id: 'p2', author: 'Chidi Kalu', role: 'Moderator', time: '38m', text: 'Opening rates from the Lagos desk this morning. Volume is thin before 10am; expect spreads to tighten after the CBN window publishes.', likes: 96, comments: 31, rate: { pair: 'USD / NGN', buy: '₦1,608.00', sell: '₦1,614.50' } },
@@ -28,7 +30,10 @@ export default function CommunityHome() {
   const joined = useApp((s) => s.joined.includes(id))
   const toggleJoin = useApp((s) => s.toggleJoin)
   const [tab, setTab] = useState<'feed' | 'live' | 'members' | 'about'>('feed')
-  const [posts, setPosts] = useState<Post[]>(() => (c ? seedPosts(c.owner) : []))
+  const myPosts = usePosts((s) => s.posts)
+  const publish = usePosts((s) => s.publish)
+  const hasDraft = usePosts((s) => !!s.drafts[id])
+  const posts = c ? [...myPosts.filter((p) => p.community === id).map(fromMine), ...seedPosts(c.owner)].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)) : []
   const [liked, setLiked] = useState<string[]>([])
   const [voted, setVoted] = useState<Record<string, number>>({})
   const [draft, setDraft] = useState('')
@@ -43,7 +48,7 @@ export default function CommunityHome() {
 
   const post = () => {
     if (!draft.trim()) return
-    setPosts((p) => [{ id: Math.random().toString(36).slice(2), author: user.name, time: 'now', text: draft.trim(), likes: 0, comments: 0 }, ...p.filter((x) => x.pinned), ...p.filter((x) => !x.pinned)].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)))
+    publish({ community: c.id, author: user.name, kind: 'Update', text: draft.trim(), membersOnly: c.private || c.price > 0, pinned: false, comments: true })
     setDraft(''); toast.success('Posted to ' + c.name)
   }
   const join = () => (c.price ? setPay(true) : (toggleJoin(c.id), toast.success(`You joined ${c.name}`)))
@@ -94,9 +99,9 @@ export default function CommunityHome() {
               {tab === 'feed' && (
                 <>
                   <div className="card p-4">
-                    <div className="flex gap-3"><Avatar name={user.name} size={38} /><textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder={`Share a rate, question or update with ${c.name}…`} className="flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-ink-3" /></div>
+                    <div className="flex gap-3"><Avatar name={user.name} src={user.avatar} size={38} /><textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder={`Share a rate, question or update with ${c.name}…`} className="flex-1 resize-none bg-transparent py-2 text-sm outline-none placeholder:text-ink-3" /></div>
                     <div className="mt-2 flex items-center justify-between border-t border-line pt-3">
-                      <div className="flex gap-1 text-ink-3">{[ImageIcon, BarChart3].map((I, i) => <button key={i} onClick={() => toast('Attachments are coming soon')} className="rounded-md p-2 hover:bg-surface-3 hover:text-ink"><I className="size-4" /></button>)}</div>
+                      <div className="flex items-center gap-1 text-ink-3">{([[ImageIcon, 'Photo'], [BarChart3, 'Poll']] as const).map(([I, l]) => <button key={l} title={`Add ${l.toLowerCase()} in the editor`} aria-label={l} onClick={() => nav(`/communities/${c.id}/post`)} className="rounded-md p-2 hover:bg-surface-3 hover:text-ink"><I className="size-4" /></button>)}<button onClick={() => nav(`/communities/${c.id}/post`)} className="ml-1 rounded-md px-2 py-1 text-xs font-semibold text-gold hover:bg-gold/10">{hasDraft ? 'Continue draft' : 'Open editor'}</button></div>
                       <Button size="sm" icon={Send} disabled={!draft.trim()} onClick={post}>Post</Button>
                     </div>
                   </div>
@@ -107,8 +112,10 @@ export default function CommunityHome() {
                       return (
                         <m.article layout key={p.id} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className={cn('card p-5', p.pinned && 'border-gold/40')}>
                           {p.pinned && <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold text-gold"><Pin className="size-3" />PINNED</p>}
-                          <div className="flex items-center gap-3"><Avatar name={p.author} size={38} /><div><p className="flex items-center gap-2 text-sm font-semibold">{p.author}{p.role && <Badge tone={p.role === 'Owner' ? 'gold' : 'blue'} className="py-0 text-[10px]">{p.role}</Badge>}</p><p className="text-[11px] text-ink-3">{p.time} ago</p></div></div>
-                          <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{p.text}</p>
+                          <div className="flex items-center gap-3"><Avatar name={p.author} src={p.mine ? user.avatar : undefined} size={38} /><div><p className="flex items-center gap-2 text-sm font-semibold">{p.author}{p.role && <Badge tone={p.role === 'Owner' || p.role === 'You' ? 'gold' : 'blue'} className="py-0 text-[10px]">{p.role}</Badge>}</p><p className="text-[11px] text-ink-3">{p.time === 'just now' ? p.time : `${p.time} ago`}{p.kind && <span className="ml-1.5 font-semibold text-gold">· {p.kind}</span>}</p></div></div>
+                          <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{p.text}</p>
+                          {p.image && <img src={p.image} alt="" className="mt-3 max-h-80 w-full rounded-[12px] border border-line object-cover" />}
+                          {(p.file || p.link) && <div className="mt-3 flex flex-wrap gap-2 text-xs">{p.file && <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5"><ImageIcon className="size-3.5 text-gold" />{p.file}</span>}{p.link && <a href={p.link} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5 text-gold hover:underline"><Link2 className="size-3.5" />{p.link.replace(/^https?:\/\//, '')}</a>}</div>}
                           {p.rate && <div className="mt-3 grid grid-cols-3 rounded-[12px] border border-line bg-surface-2 p-4 text-center"><div><p className="text-[11px] text-ink-3">Pair</p><p className="font-display font-semibold">{p.rate.pair}</p></div><div><p className="text-[11px] text-ink-3">Buy</p><p className="font-display font-semibold text-green">{p.rate.buy}</p></div><div><p className="text-[11px] text-ink-3">Sell</p><p className="font-display font-semibold text-red">{p.rate.sell}</p></div></div>}
                           {p.poll && (
                             <div className="mt-3 space-y-2">

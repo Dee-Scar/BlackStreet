@@ -67,13 +67,30 @@ export const currencies = [
 export type Ccy = (typeof currencies)[number]['c']
 export const ccy = (c: string) => currencies.find((x) => x.c === c)!
 
-export const fxMerchants = [
-  { id: 'adaeze-x', name: 'Adaeze Exchange', trades: 892, completion: 99.1, eta: 5, spread: 0, verified: true },
-  { id: 'lagos-cap', name: 'Lagos Capital FX', trades: 2140, completion: 98.7, eta: 9, spread: 0.0016, verified: true },
-  { id: 'sahara', name: 'Sahara Bureau', trades: 461, completion: 99.4, eta: 12, spread: 0.0023, verified: true },
-  { id: 'kano-x', name: 'Kano Exchange Co.', trades: 1205, completion: 97.9, eta: 18, spread: 0.0045, verified: false },
-  { id: 'delta-mh', name: 'Delta Money House', trades: 338, completion: 99.0, eta: 22, spread: 0.0065, verified: true },
+export type FxMerchant = {
+  id: string; name: string; trades: number; completion: number; eta: number; spread: number; verified: boolean
+  pairs: string[]; status: 'online' | 'busy' | 'offline'; disputes: number
+  bank: { name: string; number: string; holder: string; swift: string }
+}
+export const fxMerchants: FxMerchant[] = [
+  { id: 'adaeze-x', name: 'Adaeze Exchange', trades: 892, completion: 99.1, eta: 5, spread: 0, verified: true, pairs: ['USD', 'GBP', 'EUR'], status: 'online', disputes: 0, bank: { name: 'Chase Bank, USA', number: '4412 889 0231', holder: 'Adaeze Exchange LLC', swift: 'CHASUS33' } },
+  { id: 'lagos-cap', name: 'Lagos Capital FX', trades: 2140, completion: 98.7, eta: 9, spread: 0.0016, verified: true, pairs: ['USD', 'CAD'], status: 'online', disputes: 2, bank: { name: 'Bank of America', number: '3390 114 7782', holder: 'Lagos Capital FX Inc', swift: 'BOFAUS3N' } },
+  { id: 'sahara', name: 'Sahara Bureau', trades: 461, completion: 99.4, eta: 12, spread: 0.0023, verified: true, pairs: ['USD', 'AED'], status: 'busy', disputes: 0, bank: { name: 'Emirates NBD', number: '1015 902 3321', holder: 'Sahara Bureau FZE', swift: 'EBILAEAD' } },
+  { id: 'kano-x', name: 'Kano Exchange Co.', trades: 1205, completion: 97.9, eta: 18, spread: 0.0045, verified: false, pairs: ['USD', 'CNY'], status: 'online', disputes: 4, bank: { name: 'HSBC UK', number: '4021 7733 09', holder: 'Kano Exchange Co Ltd', swift: 'HBUKGB4B' } },
+  { id: 'delta-mh', name: 'Delta Money House', trades: 338, completion: 99.0, eta: 22, spread: 0.0065, verified: true, pairs: ['USD', 'ZAR'], status: 'offline', disputes: 1, bank: { name: 'Standard Bank SA', number: '0712 448 9910', holder: 'Delta Money House Pty', swift: 'SBZAZAJJ' } },
 ]
+export const fxMerchantById = (id: string) => fxMerchants.find((m) => m.id === id)
+/** Merchant's firm rate: `to` units per 1 `from`. */
+export const deskRate = (m: FxMerchant, from: string, to: string) => (ccy(from).ngn / ccy(to).ngn) * (1 - m.spread)
+
+/* FX escrow trade: rate locked → merchant funds reserved → you pay → merchant releases */
+export const FX_PAY_MS = 30 * 60_000
+export const FX_RELEASE_MS = 20_000 // simulated merchant confirmation after you mark sent
+export type FxTrade = {
+  id: string; desk: string; from: string; to: string; amount: number; recv: number; rate: number
+  status: 'reserved' | 'sent' | 'released' | 'disputed' | 'cancelled'
+  createdAt: number; sentAt?: number; releasedAt?: number; proof?: string; proofKb?: number; rating?: number
+}
 
 export type Enquiry = { id: string; from: string; to: string; amount: number; recv: number; merchant: string; status: 'completed' | 'awaiting' | 'expired' | 'quoted'; at: number }
 type FxState = { enquiries: Enquiry[]; add: (e: Enquiry) => void; patch: (id: string, p: Partial<Enquiry>) => void }

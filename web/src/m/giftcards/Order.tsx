@@ -10,7 +10,7 @@ import { useApp } from '@/store/app'
 import { useServices } from '@/store/services'
 import { cn, fmtTime, ngn } from '@/lib/utils'
 
-const VERIFY_MS = 25_000 // simulated balance check
+export const VERIFY_MS = 25_000 // simulated balance check
 
 /** M42.4 Escrow review → M42.6 Sold & paid */
 export default function GiftOrder() {
@@ -31,6 +31,15 @@ export default function GiftOrder() {
   }, [o, settle])
 
   if (!o) return <Navigate to="/giftcards" replace />
+  if (o.status === 'rejected') return (
+    <div>
+      <MHeader title={`Order #${o.id}`} back="/giftcards" />
+      <div className="mt-4"><MStatusGlyph tone="red"><X className="size-10" /></MStatusGlyph></div>
+      <h2 className="mt-5 text-center font-display text-[24px] font-bold">Sale cancelled</h2>
+      <p className="mx-auto mt-1.5 max-w-[330px] text-center text-sm text-ink-2">Nothing was taken from you. The buyer’s {ngn(o.ngn, 0)} was returned from escrow.</p>
+      <MBottomAction><button type="button" onClick={() => nav('/giftcards/sell')} className={mBtn.gold}><Gift className="size-[18px]" />Sell a card</button></MBottomAction>
+    </div>
+  )
   const card = `${o.brand} ${o.country === 'United States' ? 'USA' : o.country}`
 
   if (o.status === 'paid') {

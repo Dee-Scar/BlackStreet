@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
-import { ArrowLeftRight, ArrowUpDown, Check, ChevronDown, Clock, Loader2, Send, SlidersHorizontal } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowLeftRight, ArrowUpDown, Check, ChevronDown, ChevronRight, Clock, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { useTitle } from '@/store/shell'
 import { Avatar, Verified } from '@/components/ui'
 import { MHeader, MIconBtn, MSection, MSheet } from '@/components/mobile'
-import { ccy, currencies, fxMerchants, useFx, type Ccy, type Enquiry } from '@/data/markets'
-import { cn, formatInputAmount, mmss, parseAmount, sleep } from '@/lib/utils'
-import { mBtn } from '@/m/p2p/shared'
+import { ccy, currencies, fxMerchantById, fxMerchants, useFx, type Ccy } from '@/data/markets'
+import { fxFmt, useFxTrades } from '@/store/fxTrades'
+import { cn, formatInputAmount, mmss, parseAmount } from '@/lib/utils'
 
 const CORRIDORS: [Ccy, Ccy, number, number][] = [['NGN', 'GHS', 12, 0.4], ['NGN', 'KES', 8, -0.2], ['NGN', 'USD', 24, 0.1], ['GHS', 'NGN', 9, 0.6], ['GBP', 'NGN', 15, 0.3]]
 const fmtRate = (r: number) => (r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4) : r >= 0.01 ? r.toFixed(5) : r.toFixed(6))
@@ -15,20 +15,18 @@ const sym = (c: string) => (c === 'GHS' ? 'GH₵' : ccy(c).s)
 
 export default function MFxMarketplace() {
   useTitle('BlackStreet FX')
-  const add = useFx((s) => s.add)
-  const patch = useFx((s) => s.patch)
+  const nav = useNavigate()
   const enquiries = useFx((s) => s.enquiries)
-  const [from, setFrom] = useState<Ccy>('NGN')
-  const [to, setTo] = useState<Ccy>('GHS')
-  const [amount, setAmount] = useState('1,612,500')
+  const trades = useFxTrades((s) => s.trades)
+  const [from, setFrom] = useState<Ccy>('USD')
+  const [to, setTo] = useState<Ccy>('NGN')
+  const [amount, setAmount] = useState('5,000')
   const [pick, setPick] = useState<'from' | 'to' | null>(null)
   const [filters, setFilters] = useState(false)
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [fast, setFast] = useState(false)
   const [lockUntil, setLockUntil] = useState(() => Date.now() + 5 * 60_000)
   const [left, setLeft] = useState(300)
-  const [enq, setEnq] = useState<(typeof fxMerchants)[number] & { rate: number } | null>(null)
-  const [busy, setBusy] = useState(false)
 
   useEffect(() => { setLockUntil(Date.now() + 5 * 60_000) }, [from, to])
   useEffect(() => {
@@ -49,16 +47,6 @@ export default function MFxMarketplace() {
   const choose = (c: Ccy) => {
     if (pick === 'from') { if (c === to) setTo(from); setFrom(c) } else { if (c === from) setFrom(to); setTo(c) }
     setPick(null)
-  }
-  const send = async () => {
-    if (!enq) return
-    setBusy(true); await sleep(900)
-    const e: Enquiry = { id: `BS-FX-${Math.floor(Math.random() * 9000 + 1000)}-${Math.floor(Math.random() * 9000 + 1000)}`, from, to, amount: amt, recv: amt * enq.rate, merchant: enq.name, status: 'awaiting', at: Date.now() }
-    add(e); setBusy(false)
-    toast.success('Enquiry sent', { description: `${enq.name} usually quotes within ${enq.eta} minutes.` })
-    const name = enq.name
-    setEnq(null)
-    setTimeout(() => { patch(e.id, { status: 'quoted' }); toast(`${name} sent a quote`, { description: `${from} → ${to}` }) }, 7000)
   }
 
   const CcyBtn = ({ c, which }: { c: Ccy; which: 'from' | 'to' }) => (
@@ -113,14 +101,28 @@ export default function MFxMarketplace() {
                 <p className="flex items-center gap-1.5 text-sm font-semibold"><span className="truncate">{d.name}</span>{d.verified && <Verified compact />}</p>
                 <p className="flex items-center gap-1 text-xs text-ink-3"><Clock className="size-3" />~{d.eta} min · {(d.rate * amt).toLocaleString(undefined, { maximumFractionDigits: 0 })} {to}{i === 0 && <span className="ml-1 font-semibold text-green">Best</span>}</p>
               </div>
-              <button type="button" onClick={() => setEnq(d)} className="h-9 rounded-[10px] bg-gold px-3.5 text-[13px] font-semibold text-on-gold active:scale-95">Enquire</button>
+              <button type="button" disabled={!amt || d.status === 'offline'} title={d.status === 'offline' ? 'Merchant is offline' : undefined} onClick={() => nav(`/fx/trade/${d.id}?from=${from}&to=${to}&amt=${amt}`)} className="flex h-9 items-center gap-1.5 rounded-[10px] bg-gold px-3.5 text-[13px] font-semibold text-on-gold active:scale-95 disabled:opacity-40"><ShieldCheck className="size-3.5" />Trade</button>
             </div>
           ))}
         </div>
       </MSection>
 
+      {trades.length > 0 && (
+        <MSection title="Your exchanges">
+          <div className="space-y-2">
+            {trades.slice(0, 4).map((t) => (
+              <button key={t.id} type="button" onClick={() => nav(`/fx/orders/${t.id}`)} className="flex w-full items-center gap-3 rounded-[14px] border border-line bg-surface px-3.5 py-3 text-left text-sm">
+                <div className="min-w-0 flex-1"><p className="font-semibold num">{t.from} → {t.to} · {fxFmt(t.from, t.amount)}</p><p className="truncate text-xs text-ink-3">{fxMerchantById(t.desk)?.name} · {t.id}</p></div>
+                <span className={cn('text-xs font-semibold', { reserved: 'text-gold', sent: 'text-blue', released: 'text-green', disputed: 'text-red', cancelled: 'text-ink-3' }[t.status])}>{{ reserved: 'Pay now', sent: 'Awaiting release', released: 'Released', disputed: 'Disputed', cancelled: 'Expired' }[t.status]}</span>
+                <ChevronRight className="size-4 text-ink-3" />
+              </button>
+            ))}
+          </div>
+        </MSection>
+      )}
+
       {enquiries.length > 0 && (
-        <MSection title="Your enquiries">
+        <MSection title="Past enquiries">
           <div className="space-y-2">
             {enquiries.slice(0, 3).map((e) => (
               <div key={e.id} className="flex items-center justify-between rounded-[14px] border border-line bg-surface px-3.5 py-3 text-sm">
@@ -144,19 +146,6 @@ export default function MFxMarketplace() {
         {([['Verified desks only', verifiedOnly, setVerifiedOnly], ['Quotes within 12 min', fast, setFast]] as const).map(([l, v, set]) => (
           <button key={l} type="button" onClick={() => set(!v)} className="mb-2 flex w-full items-center justify-between rounded-[12px] border border-line bg-surface-2 px-4 py-3.5 text-[15px] font-medium">{l}<span className={cn('grid size-5 place-items-center rounded-[6px] border', v ? 'border-gold bg-gold text-on-gold' : 'border-line-strong')}>{v && <Check className="size-3.5" strokeWidth={3} />}</span></button>
         ))}
-      </MSheet>
-      <MSheet open={!!enq} onClose={() => !busy && setEnq(null)} title={`Enquire with ${enq?.name ?? ''}`}>
-        {enq && (
-          <>
-            <div className="rounded-[14px] bg-surface-2 p-4 text-sm">
-              <div className="flex justify-between"><span className="text-ink-3">You send</span><span className="font-semibold">{sym(from)}{amt.toLocaleString()}</span></div>
-              <div className="mt-2 flex justify-between"><span className="text-ink-3">Indicative</span><span className="font-semibold text-gold">{sym(to)}{(amt * enq.rate).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span></div>
-              <div className="mt-2 flex justify-between"><span className="text-ink-3">Usually quotes in</span><span className="font-semibold">~{enq.eta} min</span></div>
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-ink-3">The desk replies with a firm quote. Nothing is charged until you accept it.</p>
-            <button type="button" disabled={busy || !amt} onClick={send} className={cn(mBtn.gold, 'mt-4 w-full flex-none')}>{busy ? <Loader2 className="size-[18px] animate-spin" /> : <Send className="size-[18px]" />}{busy ? 'Sending…' : 'Send enquiry'}</button>
-          </>
-        )}
       </MSheet>
     </div>
   )
