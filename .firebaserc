@@ -1,1 +1,5 @@
-{ "projects": { "default": "demo-blackstreet" } }
+{
+  "projects": {
+    "default": "blackstreet-de207"
+  }
+}
