@@ -2,6 +2,11 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { makeRef } from '@/lib/utils'
 import { offerById, sellerById, type Offer } from '@/data/p2p'
+import { LIVE } from '@/lib/env'
+
+// Live-backend writes are loaded lazily so demo mode never downloads Firebase.
+const api = () => import('@/lib/api')
+const bg = (p: Promise<unknown>) => p.catch((e) => import('sonner').then(({ toast }) => toast.error('Could not save', { description: String((e as Error)?.message ?? e) })))
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -115,7 +120,7 @@ type State = {
   agentRequests: AgentRequest[]
   joined: string[]
   following: string[]
-  bankAccounts: { id: string; bank: string; last4: string; isDefault?: boolean }[]
+  bankAccounts: { id: string; bank: string; last4: string; isDefault?: boolean; accountName?: string }[]
   prefs: Record<string, boolean>
   theme: 'dark' | 'dim' | 'light' | 'system'
   density: 'comfortable' | 'compact'
@@ -230,6 +235,15 @@ const initial: State = {
   accent: 'gold',
 }
 
+/** Live mode starts every account empty — balances, history and alerts come from the server. */
+export const LIVE_BLANK: Partial<State> = {
+  onboarded: false,
+  user: { name: '', first: '', handle: '', email: '', phone: '', tier: 1, kyc: 'none', pinSet: false, twoFA: false, focus: [], extras: [] },
+  wallet: { available: 0, reserved: 0, pending: 0, usdt: 0, usdtReserved: 0 },
+  myOffers: [], txns: [], orders: [], disputes: [], notifications: [], agentRequests: [], joined: [], following: [], bankAccounts: [],
+}
+const start: State = LIVE ? { ...initial, ...LIVE_BLANK } as State : initial
+
 const uid = () => Math.random().toString(36).slice(2, 9)
 
 /* ───────────────────────── Store ───────────────────────── */
@@ -249,13 +263,13 @@ export const useApp = create<State & Actions>()(
       const W = (fn: (w: State['wallet']) => Partial<State['wallet']>) => set((s) => ({ wallet: { ...s.wallet, ...fn(s.wallet) } }))
 
       return {
-        ...initial,
+        ...start,
         login: (email) => set((s) => ({ authed: true, user: email ? { ...s.user, email } : s.user })),
         signup: ({ name, email, phone }) =>
           set((s) => ({ authed: true, onboarded: false, user: { ...s.user, name, first: name.split(' ')[0] || name, email, phone, handle: '@' + (name.split(' ')[0] || 'you').toLowerCase() } })),
-        logout: () => set({ authed: false }),
-        setOnboarded: (v = true) => set({ onboarded: v }),
-        setFocus: (focus, extras) => set((s) => ({ user: { ...s.user, focus, extras } })),
+        logout: () => { if (LIVE) void api().then((a) => a.authApi.signOut()); set({ authed: false }) },
+        setOnboarded: (v = true) => { set({ onboarded: v }); if (LIVE && get().authed) bg(api().then((a) => a.accountApi.savePrefs({ onboarded: v }))) },
+        setFocus: (focus, extras) => { set((s) => ({ user: { ...s.user, focus, extras } })); if (LIVE && get().authed) bg(api().then((a) => a.accountApi.savePrefs({ focus, extras }))) },
         submitKyc: () => {
           set((s) => ({ user: { ...s.user, kyc: 'review' } }))
           note({ kind: 'info', title: 'Verification submitted', body: 'We’re reviewing your documents. Most checks finish within minutes.', to: '/verification/review' })
@@ -365,10 +379,20 @@ export const useApp = create<State & Actions>()(
           }
           note({ kind: outcome === 'won' ? 'success' : 'warn', title: outcome === 'won' ? 'Dispute resolved in your favour' : 'Dispute decided for the seller', body: `${d.id} · ${o.id}`, to: `/disputes/${d.id}` })
         },
-        markRead: (id) => set((s) => ({ notifications: s.notifications.map((n) => (!id || n.id === id ? { ...n, read: true } : n)) })),
+        markRead: (id) => {
+          const ids = get().notifications.filter((n) => !n.read && (!id || n.id === id)).map((n) => n.id)
+          set((s) => ({ notifications: s.notifications.map((n) => (!id || n.id === id ? { ...n, read: true } : n)) }))
+          if (LIVE) bg(api().then((a) => a.notesApi.markRead(ids)))
+        },
         pushNote: note,
-        toggleJoin: (id) => set((s) => ({ joined: s.joined.includes(id) ? s.joined.filter((x) => x !== id) : [...s.joined, id] })),
-        toggleFollow: (id) => set((s) => ({ following: s.following.includes(id) ? s.following.filter((x) => x !== id) : [...s.following, id] })),
+        toggleJoin: (id) => {
+          set((s) => ({ joined: s.joined.includes(id) ? s.joined.filter((x) => x !== id) : [...s.joined, id] }))
+          if (LIVE) bg(api().then((a) => a.accountApi.savePrefs({ joined: get().joined })))
+        },
+        toggleFollow: (id) => {
+          set((s) => ({ following: s.following.includes(id) ? s.following.filter((x) => x !== id) : [...s.following, id] }))
+          if (LIVE) bg(api().then((a) => a.accountApi.savePrefs({ following: get().following })))
+        },
         createAgentRequest: (p) => {
           const r: AgentRequest = { ...p, id: makeRef('AG'), status: 'sent', createdAt: Date.now() }
           set((s) => ({ agentRequests: [r, ...s.agentRequests] }))
@@ -392,6 +416,8 @@ export const useApp = create<State & Actions>()(
           patchTx(id, { status: 'cancelled', amount: 0, sub: 'Cancelled before payment' })
         },
         adjustWallet: (delta, tx, n) => {
+          // Live mode: balances come only from the server ledger. Never fake a balance change on the client.
+          if (LIVE) { console.warn('[live] blocked local wallet change', delta, tx?.id); return }
           W((w) => Object.fromEntries(Object.entries(delta).map(([k, v]) => [k, (w[k as keyof typeof w] ?? 0) + (v ?? 0)])) as Partial<State['wallet']>)
           if (tx) addTx(tx)
           if (n) note(n)
@@ -414,15 +440,17 @@ export const useApp = create<State & Actions>()(
           get().markPaid(id, `transfer-receipt-${id.slice(-5)}.png`)
           note({ kind: 'escrow', title: 'Buyer marked the order as paid', body: `Check your account, then confirm receipt for ${id}.`, to: `/p2p/sell/${id}` })
         },
-        setPref: (k, v) => set((s) => ({ prefs: { ...s.prefs, [k]: v } })),
+        setPref: (k, v) => { set((s) => ({ prefs: { ...s.prefs, [k]: v } })); if (LIVE) bg(api().then((a) => a.accountApi.savePrefs({ prefs: get().prefs }))) },
         setAppearance: (p) => set(p),
         addBank: (bank, last4) => set((s) => ({ bankAccounts: [...s.bankAccounts, { id: uid(), bank, last4 }] })),
-        removeBank: (id) => set((s) => ({ bankAccounts: s.bankAccounts.filter((b) => b.id !== id) })),
+        removeBank: (id) => { set((s) => ({ bankAccounts: s.bankAccounts.filter((b) => b.id !== id) })); if (LIVE) bg(api().then((a) => a.walletApi.removeBank(id))) },
         setUser: (p) => set((s) => ({ user: { ...s.user, ...p } })),
         reset: () => set({ ...initial, authed: true, onboarded: true }),
       }
     },
-    { name: 'blackstreet-v1', version: 1 },
+    LIVE
+      ? { name: 'blackstreet-live', version: 1, partialize: (s) => ({ hideBalances: s.hideBalances, theme: s.theme, density: s.density, reduceMotion: s.reduceMotion, accent: s.accent }) as State & Actions }
+      : { name: 'blackstreet-v1', version: 1 },
   ),
 )
 

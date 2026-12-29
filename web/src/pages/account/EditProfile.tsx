@@ -12,7 +12,7 @@ export default function EditProfile() {
   const nav = useNavigate()
   const { user, f, set, handleErr, nameErr, dirty, ok, save, input, pick, onHandle } = useProfileForm()
   useTitle('Edit profile', 'Update how you appear across BlackStreet')
-  const done = () => { if (save()) nav('/profile') }
+  const done = async () => { if (await save()) nav('/profile') }
 
   return (
     <div>

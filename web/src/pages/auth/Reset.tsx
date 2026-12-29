@@ -9,6 +9,8 @@ import { Shine } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { cn, sleep } from '@/lib/utils'
 import { pwRules } from './Signup'
+import { LIVE } from '@/lib/env'
+import { liveReset, resetCode } from '@/lib/authLive'
 
 export default function Reset() {
   const email = sessionStorage.getItem('bs-reset-email') ?? useApp.getState().user.email
@@ -46,7 +48,9 @@ export default function Reset() {
         ))}
       </ul>
       <Button block icon={Check} disabled={!can} loading={loading} className="group mt-6" onClick={async () => {
-        setLoading(true); await sleep(700); login(email); toast.success('Password updated', { description: 'You were signed out of every other device.' }); nav('/home')
+        setLoading(true)
+        if (LIVE) { const c = resetCode(); if (!c) { toast.error('Open the reset link from your email first.'); setLoading(false); return } const e2 = await liveReset(c, pw, nav); if (e2) { toast.error(e2); setLoading(false) } return }
+        await sleep(700); login(email); toast.success('Password updated', { description: 'You were signed out of every other device.' }); nav('/home')
       }}>Save password and log in<Shine /></Button>
       <p className="mt-6 text-center text-xs text-ink-3">Saving signs you out of every other device.</p>
     </AuthLayout>

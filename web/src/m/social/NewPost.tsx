@@ -5,7 +5,7 @@ import { Award, BarChart3, Check, ChevronDown, Image as ImageIcon, Link2, Lock, 
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
-import { usePosts, POST_MAX, type Draft, type PostKind } from '@/store/posts'
+import { usePosts, pendingFiles, POST_MAX, type Draft, type PostKind } from '@/store/posts'
 import { Avatar, Toggle } from '@/components/ui'
 import { MIconBtn, MSheet } from '@/components/mobile'
 import { communities, communityById } from '@/data/social'
@@ -33,18 +33,22 @@ export function useComposer() {
   const mine = communities.filter((x) => x.id === id || joined.includes(x.id) || (!x.private && !x.price))
   const pollOk = d.kind !== 'Poll' || (d.poll ?? []).filter((o) => o.trim()).length >= 2
   const ready = !!d.text.trim() && d.text.length <= POST_MAX && pollOk
-  const post = () => {
-    if (!c) return
+  const [busy, setBusy] = useState(false)
+  const post = async () => {
+    if (!c || busy) return
     if (!d.text.trim()) return toast.error('Write something first')
     if (!pollOk) return toast.error('Add at least two poll options')
-    publish({ ...d, text: d.text.trim(), poll: d.kind === 'Poll' ? d.poll?.filter((o) => o.trim()) : undefined, community: c.id, author: user.name })
+    setBusy(true)
+    const ok = await publish({ ...d, text: d.text.trim(), poll: d.kind === 'Poll' ? d.poll?.filter((o) => o.trim()) : undefined, community: c.id, author: user.name })
+    setBusy(false)
+    if (!ok) return
     toast.success(`Posted to ${c.name}`, { description: d.membersOnly ? 'Visible to members only.' : 'Members see it in full; others see a preview.' })
     nav(`/communities/${c.id}`, { replace: true })
   }
   const keepDraft = () => { if (c && d.text.trim()) { saveDraft(c.id, d); toast('Draft saved', { description: 'It will be here when you come back.' }) } }
   const switchTo = (cid: string) => { if (c && d.text.trim()) saveDraft(c.id, d); nav(`/communities/${cid}/post`, { replace: true }) }
   useEffect(() => { setD(usePosts.getState().drafts[id] ?? blank(gated)) }, [id, gated])
-  return { c, d, set, user, mine, ready, post, keepDraft, switchTo, gated, nav }
+  return { c, d, set, user, mine, ready: ready && !busy, busy, post, keepDraft, switchTo, gated, nav }
 }
 
 /** Attachment pickers shared by both layouts. */
@@ -58,7 +62,7 @@ export function useAttach(set: (p: Partial<Draft>) => void) {
         if (f.size > 4 * 1024 * 1024) return toast.error('Image is over 4 MB')
         const r = new FileReader(); r.onload = () => set({ image: String(r.result) }); r.readAsDataURL(f)
       }} />
-      <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) set({ file: f.name }) }} />
+      <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { pendingFiles.set(f.name, f); set({ file: f.name }) } }} />
     </>
   )
   return { inputs, pickImage: () => img.current?.click(), pickFile: () => file.current?.click() }

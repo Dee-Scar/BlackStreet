@@ -8,6 +8,8 @@ import { mBtn } from '@/m/p2p/shared'
 import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
 import { AuthScreen, AuthHead, otpSize } from './shared'
+import { LIVE } from '@/lib/env'
+import { liveMfa } from '@/lib/authLive'
 
 const deviceName = () => {
   const ua = navigator.userAgent
@@ -31,6 +33,7 @@ export default function TwoFactor() {
   const go = async () => {
     if (code.length < len) { setErr(true); setTimeout(() => setErr(false), 500); return }
     setLoading(true)
+    if (LIVE) { const e2 = await liveMfa(code, nav, (loc.state as { from?: string } | null)?.from); if (e2) { toast.error(e2); setLoading(false); setCode('') } return }
     await sleep(600)
     login(sessionStorage.getItem('bs-login-email') ?? undefined)
     useApp.getState().setOnboarded(true)
@@ -49,16 +52,16 @@ export default function TwoFactor() {
       <div className="mt-5 flex h-[46px] items-center gap-3 rounded-[12px] border border-line bg-surface px-3.5 text-[13px] text-ink-3">
         <Smartphone className="size-4" />Signing in on {deviceName()} · Lagos, NG
       </div>
-      <p className="mt-5 text-xs text-ink-3">Prototype: any {len} digits will work.</p>
+      {!LIVE && <p className="mt-5 text-xs text-ink-3">Prototype: any {len} digits will work.</p>}
       <div className="h-10" />
       <MBottomAction className="flex-col">
         <div className="flex w-full flex-col items-center gap-3">
           <button type="button" onClick={go} disabled={loading} className={mBtn.gold + ' w-full flex-none'}>
             {loading ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-[18px]" />}Verify and continue
           </button>
-          <button type="button" onClick={() => { setRecovery(!recovery); setCode('') }} className="text-sm font-medium text-gold">
+          {!LIVE && <button type="button" onClick={() => { setRecovery(!recovery); setCode('') }} className="text-sm font-medium text-gold">
             {recovery ? 'Use my authenticator app' : 'Use a recovery code instead'}
-          </button>
+          </button>}
         </div>
       </MBottomAction>
       <div className="h-8" />

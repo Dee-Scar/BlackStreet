@@ -8,6 +8,8 @@ import { mBtn } from '@/m/p2p/shared'
 import { useApp } from '@/store/app'
 import { cn, sleep } from '@/lib/utils'
 import { AuthScreen, AuthHead, MInput } from './shared'
+import { LIVE } from '@/lib/env'
+import { liveReset, resetCode } from '@/lib/authLive'
 
 /** M26.6 — Set a new password */
 export default function Reset() {
@@ -33,6 +35,13 @@ export default function Reset() {
     setTouched(true)
     if (!allOk || !match) return
     setLoading(true)
+    if (LIVE) {
+      const c = resetCode()
+      if (!c) { toast.error('Open the reset link from your email first.'); setLoading(false); return }
+      const e2 = await liveReset(c, pw, nav)
+      if (e2) { toast.error(e2); setLoading(false) }
+      return
+    }
     await sleep(700)
     login(email)
     toast.success('Password updated', { description: 'You were signed out of every other device.' })

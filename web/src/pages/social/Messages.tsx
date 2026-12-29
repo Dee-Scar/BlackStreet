@@ -10,6 +10,9 @@ import { fxMerchantById } from '@/data/markets'
 import { agentById } from '@/data/agents'
 import { sellerById } from '@/data/p2p'
 import { cn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { liveAttach, useChatLive, useLiveInbox } from '@/store/liveChat'
+import { LiveNewChat } from '@/components/live/NewChat'
 
 type Filter = 'All' | 'Orders' | 'Agents' | 'Support'
 const dot: Record<string, string> = { green: 'bg-green', amber: 'bg-amber', blue: 'bg-blue', neutral: 'bg-ink-3' }
@@ -27,7 +30,9 @@ function adHoc(id: string): Thread | undefined {
 export default function Messages() {
   const nav = useNavigate()
   const [sp, setSp] = useSearchParams()
-  const { extra, read, typing, send, open } = useChat()
+  // LIVE is fixed at build time, so the hook order never changes
+  const { extra, read, typing, send, open } = LIVE ? useChatLive() : useChat() // eslint-disable-line react-hooks/rules-of-hooks
+  const liveAll = LIVE ? useLiveInbox(sp.get('t')).all : null // eslint-disable-line react-hooks/rules-of-hooks
   const [filter, setFilter] = useState<Filter>('All')
   const [q, setQ] = useState('')
   const [text, setText] = useState('')
@@ -39,10 +44,11 @@ export default function Messages() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const all = useMemo(() => {
+    if (liveAll) return liveAll.filter((x) => !hidden.includes(x.id))
     const t = sp.get('t')
     const extraT = t && !threads.some((x) => x.id === t) ? adHoc(t) : undefined
     return [...(extraT ? [extraT] : []), ...threads, ...Object.keys(extra).filter((k) => !threads.some((x) => x.id === k) && k !== extraT?.id).map(adHoc).filter(Boolean) as Thread[]].filter((x) => !hidden.includes(x.id))
-  }, [sp, extra, hidden])
+  }, [sp, extra, hidden, liveAll])
   const unread = (t: Thread) => (read[t.id] ? 0 : t.unread)
   const totalUnread = all.reduce((a, t) => a + unread(t), 0)
   useTitle('Messages', totalUnread ? `${totalUnread} unread` : 'All caught up')
@@ -70,7 +76,7 @@ export default function Messages() {
           {list.map((t) => (
             <button key={t.id} onClick={() => pick(t.id)} className={cn('relative flex w-full gap-3 border-b border-line px-4 py-3.5 text-left transition-colors', active?.id === t.id ? 'bg-surface-2' : 'hover:bg-surface-2/60')}>
               {active?.id === t.id && <m.span layoutId="activethread" className="absolute inset-y-0 left-0 w-0.5 bg-gold" />}
-              <Avatar name={t.name} size={40} online={t.online} />
+              <Avatar name={t.name} src={t.avatar} size={40} online={t.online} />
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between gap-2"><p className="truncate text-sm font-semibold">{t.name}</p><span className="shrink-0 text-[11px] text-ink-3">{extra[t.id]?.length ? 'now' : t.when}</span></div>
                 <p className={cn('truncate text-[13px]', unread(t) ? 'text-ink' : 'text-ink-3')}>{last(t)}</p>
@@ -84,8 +90,8 @@ export default function Messages() {
       {active ? (
         <section className="card flex flex-col overflow-hidden">
           <header className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-            <Avatar name={active.name} size={40} online={active.online} />
-            <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display font-semibold">{active.name}{active.verified && <Verified />}</p><p className={cn('text-xs', active.online ? 'text-green' : 'text-ink-3')}>{typing === active.id ? 'typing…' : active.online ? 'online · replies in ~2 min' : 'offline'}</p></div>
+            <Avatar name={active.name} src={active.avatar} size={40} online={active.online} />
+            <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display font-semibold">{active.name}{active.verified && <Verified />}</p><p className={cn('text-xs', active.online ? 'text-green' : 'text-ink-3')}>{typing === active.id ? 'typing…' : active.online ? 'online · replies in ~2 min' : LIVE ? active.tag : 'offline'}</p></div>
             <button onClick={() => toast.success('Conversation reported', { description: 'Our trust team will review it.' })} aria-label="Report" className="rounded-md p-2 text-ink-3 hover:bg-surface-3 hover:text-ink"><Flag className="size-4" /></button>
             <div className="relative">
               <button onClick={() => setMenu((v) => !v)} onBlur={() => setTimeout(() => setMenu(false), 150)} aria-label="More" className="rounded-md p-2 text-ink-3 hover:bg-surface-3 hover:text-ink"><MoreVertical className="size-4" /></button>
@@ -110,7 +116,7 @@ export default function Messages() {
                 <m.p key={x.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto flex w-fit items-center gap-2 rounded-full bg-green-soft px-3.5 py-1.5 text-xs text-green"><CheckCircle2 className="size-3.5" />{x.text}</m.p>
               ) : (
                 <m.div key={x.id} layout initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className={cn('max-w-[62%] rounded-[12px] px-4 py-3 text-sm', x.from === 'me' ? 'ml-auto bg-gold text-on-gold' : 'border border-line bg-surface-2')}>
-                  {x.text}<p className={cn('mt-1.5 text-right font-mono text-[10px]', x.from === 'me' ? 'text-on-gold/60' : 'text-ink-3')}>{x.at}</p>
+                  {x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{x.text}</a> : x.text}<p className={cn('mt-1.5 text-right font-mono text-[10px]', x.from === 'me' ? 'text-on-gold/60' : 'text-ink-3')}>{x.at}</p>
                 </m.div>
               ))}
             </AnimatePresence>
@@ -118,7 +124,7 @@ export default function Messages() {
           </div>
           <div className="flex gap-3 border-t border-line p-4">
             <div className="flex flex-1 items-center gap-3 rounded-[10px] border border-line bg-surface-2 px-4 focus-within:border-gold">
-              <input ref={fileRef} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { send(active.id, `📎 ${f.name}`); e.target.value = '' } }} />
+              <input ref={fileRef} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { if (LIVE) void liveAttach(active.id, f); else send(active.id, `📎 ${f.name}`); e.target.value = '' } }} />
               <button onClick={() => fileRef.current?.click()} aria-label="Attach"><Paperclip className="size-4 text-ink-3 hover:text-ink" /></button>
               <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="Write a message…" className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-3" />
             </div>
@@ -131,12 +137,12 @@ export default function Messages() {
 
       <Modal open={compose} onClose={() => setCompose(false)} width={460}>
         <div className="flex items-center justify-between"><h3 className="font-display text-xl font-bold">New message</h3></div>
-        <p className="mt-1 text-sm text-ink-2">Start a chat with a merchant or payment agent.</p>
-        <div className="mt-4 max-h-[340px] space-y-1 overflow-y-auto">
+        <p className="mt-1 text-sm text-ink-2">{LIVE ? 'Start a private chat with any BlackStreet member.' : 'Start a chat with a merchant or payment agent.'}</p>
+        {LIVE ? <div className="mt-4"><LiveNewChat onPick={(uid) => { setCompose(false); setHidden((x) => x.filter((y) => y !== uid)); pick(uid) }} /></div> : <div className="mt-4 max-h-[340px] space-y-1 overflow-y-auto">
           {['kwame', 'ngozi', 'grace', 'nkem', 'adaeze', 'yemi'].map((id) => { const p = agentById(id) ?? sellerById(id)!; return (
             <button key={id} onClick={() => { setCompose(false); setHidden((x) => x.filter((y) => y !== id)); pick(id) }} className="flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left hover:bg-surface-2"><Avatar name={p.name} size={34} /><div className="flex-1"><p className="text-sm font-semibold">{p.name}</p><p className="text-[11px] text-ink-3">{agentById(id) ? 'Payment agent' : 'P2P merchant'}</p></div></button>
           ) })}
-        </div>
+        </div>}
       </Modal>
     </div>
   )

@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Mail, Lock, ArrowRight } from 'lucide-react'
 import { AuthLayout, AuthTitle, SocialButtons } from './AuthLayout'
 import { Button, Checkbox, Field } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { liveLogin } from '@/lib/authLive'
 
 export default function Login() {
   const user = useApp((s) => s.user)
   const nav = useNavigate()
+  const loc = useLocation()
   const [email, setEmail] = useState(user.email)
   const [pw, setPw] = useState('')
   const [keep, setKeep] = useState(false)
@@ -19,9 +22,10 @@ export default function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email address.')
-    if (pw.length < 6) return setErr('Enter your password (any 6+ characters in this prototype).')
+    if (pw.length < 6) return setErr(LIVE ? 'Enter your password.' : 'Enter your password (any 6+ characters in this prototype).')
     setErr('')
     setLoading(true)
+    if (LIVE) { const e2 = await liveLogin(email, pw, nav, (loc.state as { from?: string } | null)?.from); if (e2) { setErr(e2); setLoading(false) } return }
     await sleep(650)
     sessionStorage.setItem('bs-login-email', email)
     nav('/2fa')

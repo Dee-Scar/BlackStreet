@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { MBottomAction, MHeader, MLabel } from '@/components/mobile'
 import { mBtn } from '@/m/p2p/shared'
 import { useTitle } from '@/store/shell'
-import { useServices, CABLE, BILL_FEE, lookupName } from '@/store/services'
+import { useServices, CABLE, BILL_FEE, lookupBiller } from '@/store/services'
 import { cn, ngn } from '@/lib/utils'
 import { BField, NameMatch, Tile } from './shared'
 
@@ -30,7 +30,7 @@ export default function CableTv() {
     setHolder('')
     if (card.replace(/\D/g, '').length < 10) return
     setChecking(true)
-    const t = setTimeout(() => { setHolder(lookupName(card)); setChecking(false) }, 700)
+    const t = setTimeout(() => { void lookupBiller('cable', prov, card).then((h) => { setHolder(h); setChecking(false) }) }, 600)
     return () => clearTimeout(t)
   }, [card, prov])
 

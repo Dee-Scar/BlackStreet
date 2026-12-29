@@ -6,6 +6,9 @@ import { Button, Checkbox, Field } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { liveSignup } from '@/lib/authLive'
+import { toast } from 'sonner'
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)
 export const pwRules = (p: string) => [p.length >= 10, /\d/.test(p) && /[^A-Za-z0-9]/.test(p), /[a-z]/.test(p) && /[A-Z]/.test(p)]
@@ -25,6 +28,11 @@ export default function Signup() {
     setTouched(true)
     if (!valid) return
     setLoading(true)
+    if (LIVE) {
+      const err = await liveSignup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone, password: f.pw }, nav)
+      if (err) { toast.error('Could not create account', { description: err }); setLoading(false) }
+      return
+    }
     await sleep(700)
     signup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone })
     nav('/verify-email')

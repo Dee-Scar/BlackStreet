@@ -4,9 +4,11 @@ import { CircleCheck, Hash, Loader2, ShieldCheck, ToggleLeft, TriangleAlert, Wal
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
-import { useServices, DISCOS, TARIFF, BILL_FEE, lookupName } from '@/store/services'
-import { BackLink, Button, Checkbox, Row, Select } from '@/components/ui'
+import { useServices, DISCOS, TARIFF, BILL_FEE, lookupBiller } from '@/store/services'
+import { BackLink, Button, Checkbox, Modal, OtpInput, Row, Select } from '@/components/ui'
 import { cn, ngn, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { withPin } from '@/lib/liveMoney'
 
 const fmtMeter = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/^(\d{0,4})(\d{0,4})(\d{0,3}).*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' '))
 const PRESETS = [5000, 10000, 18000, 25000, 50000]
@@ -27,6 +29,21 @@ export default function ElectricityDesktop() {
   const [amount, setAmount] = useState(Number(sp.get('amt')) || 18000)
   const [save, setSave] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [pinOpen, setPinOpen] = useState(false)
+  const [pin, setPin] = useState('')
+  const pinSet = useApp((s) => s.user.pinSet)
+  const payBillLive = useServices((s) => s.payBillLive)
+  const payLive = async () => {
+    setBusy(true)
+    try {
+      const r = await withPin(pin, (p) => payBillLive(p))
+      if (save) saveBeneficiary(r)
+      setPinOpen(false)
+      toast.success(r.status === 'processing' ? 'Payment processing' : type === 'Prepaid' ? 'Token issued' : 'Payment received', { description: `${ngn(amount, 0)} to ${provider}.` })
+      nav(`/bills/receipt/${r.id}`, { replace: true })
+    } catch (e) { toast.error('Payment failed', { description: e instanceof Error ? e.message : String(e) }); setPin('') }
+    setBusy(false)
+  }
   const provider = disco.split(' (')[0]!
   useTitle('Electricity', `${provider} · ${type.toLowerCase()} meter ${type === 'Prepaid' ? 'top-up' : 'payment'}`)
   const fee = BILL_FEE('electricity', amount)
@@ -37,7 +54,7 @@ export default function ElectricityDesktop() {
     setHolder('')
     if (meter.replace(/\D/g, '').length < 10) return
     setChecking(true)
-    const t = setTimeout(() => { setHolder(lookupName(meter)); setChecking(false) }, 700)
+    const t = setTimeout(() => { void lookupBiller('electricity', provider, meter, type).then((h) => { setHolder(h); setChecking(false) }) }, 600)
     return () => clearTimeout(t)
   }, [meter, disco])
 
@@ -45,6 +62,7 @@ export default function ElectricityDesktop() {
     if (!holder) return toast.error('Enter a valid meter number', { description: 'We confirm the account name with the disco first.' })
     if (amount < 1000) return toast.error('Minimum purchase is ₦1,000')
     if (total > available) return toast.error('Not enough in your NGN wallet', { description: `You need ${ngn(total - available)} more.`, action: { label: 'Add funds', onClick: () => nav('/wallet/deposit') } })
+    if (LIVE) { setDraft({ cat: 'electricity', provider, plan: type, account: meter, holder, amount, fee, units: type === 'Prepaid' ? `${kwh.toFixed(1)} kWh` : undefined }); setPin(''); setPinOpen(true); return }
     setBusy(true)
     setDraft({ cat: 'electricity', provider, plan: type, account: meter, holder, amount, fee, units: type === 'Prepaid' ? `${kwh.toFixed(1)} kWh` : undefined })
     await sleep(1200)
@@ -102,13 +120,21 @@ export default function ElectricityDesktop() {
           </section>
           <section className="card flex items-center gap-3 p-4">
             <span className="grid size-10 place-items-center rounded-[10px] bg-surface-3 text-gold"><Wallet className="size-[18px]" /></span>
-            <div className="min-w-0 flex-1"><p className="text-[11px] font-semibold tracking-[0.12em] text-ink-3">PAY FROM</p><p className="text-sm font-semibold">NGN wallet</p><p className="text-xs text-ink-3">{ngn(available)} available · simulated</p></div>
+            <div className="min-w-0 flex-1"><p className="text-[11px] font-semibold tracking-[0.12em] text-ink-3">PAY FROM</p><p className="text-sm font-semibold">NGN wallet</p><p className="text-xs text-ink-3">{ngn(available)} available{LIVE ? '' : ' · simulated'}</p></div>
           </section>
           <div className="flex gap-3 rounded-[14px] border border-amber/30 bg-amber/[0.07] px-4 py-3 text-[13px] leading-relaxed text-amber"><TriangleAlert className="mt-0.5 size-4 shrink-0" />Check the meter number carefully. Tokens cannot be reversed once the disco issues them.</div>
           <Button block size="lg" icon={ShieldCheck} loading={busy} disabled={busy || !holder || amount < 1000} onClick={pay}>{busy ? 'Paying…' : `Pay ${ngn(total)}`}</Button>
           <Button block variant="outline" onClick={() => nav('/bills')}>Cancel</Button>
         </div>
       </div>
+      <Modal open={pinOpen} onClose={() => !busy && setPinOpen(false)} width={420}>
+        <div className="text-center">
+          <h3 className="font-display text-xl font-bold">Pay {ngn(total)}</h3>
+          <p className="mt-1 text-sm text-ink-2">{pinSet ? 'Enter your 4-digit transaction PIN.' : 'Create a 4-digit transaction PIN — you’ll use it for every payment.'}</p>
+          <div className="mt-5 flex justify-center"><OtpInput length={4} value={pin} onChange={setPin} mask autoFocus size={52} /></div>
+          <Button block className="mt-6" loading={busy} disabled={pin.length < 4} onClick={payLive}>Confirm payment</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

@@ -9,6 +9,8 @@ import { AuthScreen, AuthHead, PinPad } from '@/m/auth/shared'
 import { useApp } from '@/store/app'
 import { cn } from '@/lib/utils'
 import { Progress } from './ChooseFocus'
+import { LIVE } from '@/lib/env'
+import { LiveAddBank } from '@/components/live/AddBank'
 
 const BANKS = ['GTBank', 'Access Bank', 'Zenith Bank', 'First Bank', 'Kuda Bank', 'Opay']
 
@@ -28,17 +30,30 @@ export function Passcode({ onDone }: { onDone: () => void }) {
   const [pin, setPinVal] = useState('')
   const [err, setErr] = useState(false)
   const [face, setFace] = useState(true)
+  const N = LIVE ? 4 : 6
 
   const key = (k: string) => {
     if (k === '.') return
     if (k === 'del') return setPinVal((p) => p.slice(0, -1))
-    setPinVal((p) => (p.length < 6 ? p + k : p))
+    setPinVal((p) => (p.length < N ? p + k : p))
   }
   useEffect(() => {
-    if (pin.length < 6) return
+    if (pin.length < N) return
     const t = setTimeout(() => {
       if (!first) { setFirst(pin); setPinVal(''); return }
       if (pin !== first) { setErr(true); setTimeout(() => { setErr(false); setPinVal(''); setFirst(null) }, 600); toast.error('Passcodes didn’t match', { description: 'Start again.' }); return }
+      if (LIVE) {
+        void import('@/lib/api').then(async ({ accountApi, errMsg }) => {
+          try {
+            await accountApi.setPin({ pin })
+            useApp.setState((s) => ({ user: { ...s.user, pinSet: true } }))
+            setPref('faceid', face)
+            toast.success('Transaction PIN created', { description: 'You’ll enter it for withdrawals, transfers and bills.' })
+            onDone()
+          } catch (e) { toast.error('Could not save PIN', { description: errMsg(e) }); setPinVal(''); setFirst(null) }
+        })
+        return
+      }
       setPin()
       setPref('faceid', face)
       toast.success('Passcode created', { description: face ? 'Face ID will unlock the app too.' : 'Use it to unlock the app and authorise releases.' })
@@ -53,10 +68,10 @@ export function Passcode({ onDone }: { onDone: () => void }) {
       {/* Title block and keypad sit together in the middle of the screen */}
       <div className="flex flex-1 flex-col justify-center gap-[6vh] pb-[max(28px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col items-center text-center">
-      <m.h1 key={first ? 'c' : 'n'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-[26px] font-extrabold tracking-[-0.03em]">{first ? 'Confirm your passcode' : 'Create a passcode'}</m.h1>
-      <p className="mt-1.5 text-[14.5px] text-ink-3">Six digits to unlock the app and authorise releases.</p>
+      <m.h1 key={first ? 'c' : 'n'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-[26px] font-extrabold tracking-[-0.03em]">{first ? (LIVE ? 'Confirm your PIN' : 'Confirm your passcode') : LIVE ? 'Create a transaction PIN' : 'Create a passcode'}</m.h1>
+      <p className="mt-1.5 text-[14.5px] text-ink-3">{LIVE ? 'Four digits to authorise withdrawals, transfers and bills.' : 'Six digits to unlock the app and authorise releases.'}</p>
       <m.div className="mt-7 flex justify-center gap-4" animate={err ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }}>
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: N }).map((_, i) => (
           <m.span key={i} animate={{ scale: i === pin.length - 1 ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.2 }}
             className={cn('size-3.5 rounded-full border-[1.5px] transition-colors', err ? 'border-red bg-red' : i < pin.length ? 'border-gold bg-gold' : 'border-line-strong')} />
         ))}
@@ -140,6 +155,7 @@ function Checklist() {
       </MBottomAction>
 
       <MSheet open={bankOpen} onClose={() => setBankOpen(false)} title="Add a payout account">
+        {LIVE ? <LiveAddBank onDone={() => { setPref('setup_payout', true); setBankOpen(false) }} /> : (<>
         <p className="text-sm text-ink-3">It must be in your own name — {user.name}.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {BANKS.map((b) => (
@@ -156,6 +172,7 @@ function Checklist() {
           onClick={() => { addBank(bank, acct.slice(-4)); setPref('setup_payout', true); setBankOpen(false); setAcct(''); toast.success('Payout account added', { description: `${bank} ••••${acct.slice(-4)}` }) }}>
           <Check className="size-[18px]" />Save account
         </button>
+      </>)}
       </MSheet>
     </AuthScreen>
   )

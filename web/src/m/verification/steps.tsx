@@ -12,6 +12,8 @@ import { MBottomAction, MHeader, MIconBtn, MSheet } from '@/components/mobile'
 import { cn, fmtTime } from '@/lib/utils'
 import { OfferProgress } from '@/m/p2p/CreateOffer'
 import { MDetails, MStatusGlyph, mBtn } from '@/m/p2p/shared'
+import { LIVE } from '@/lib/env'
+import { uploadKycDoc, captureFrame, submitKycLive } from '@/lib/kycLive'
 
 const KEY = 'bs-kyc'
 const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? '{}') as Record<string, string> } catch { return {} } }
@@ -100,14 +102,30 @@ export function PersonalDetails() {
 
 /* ── M27.3 · Identity document ────────────────────────────── */
 const DOCS = [{ k: 'nin', I: IdCard, t: 'NIN slip', s: 'National Identity Number' }, { k: 'passport', I: BookUser, t: 'International passport', s: 'Photo page only' }, { k: 'dl', I: Car, t: "Driver's licence", s: 'Front and back' }]
+const DOCS_LIVE = [DOCS[0]!, { k: 'bvn', I: Building2, t: 'BVN', s: 'Bank Verification Number · no photo needed' }, DOCS[1]!, DOCS[2]!]
 export function IdDocument() {
   useTitle('Identity document')
   const nav = useNavigate()
   const [doc, setDoc] = useState(load().doc ?? 'nin')
-  const [file, setFile] = useState<{ name: string; url: string } | null>(null)
+  const [file, setFile] = useState<{ name: string; url: string; raw?: File } | null>(null)
   const [progress, setProgress] = useState(0)
+  const [idNumber, setIdNumber] = useState(load().idNumber ?? '')
+  const [uploading, setUploading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const d = DOCS.find((x) => x.k === doc)!
+  const list = LIVE ? DOCS_LIVE : DOCS
+  const d = list.find((x) => x.k === doc) ?? list[0]!
+  const needNum = LIVE && (doc === 'nin' || doc === 'bvn')
+  const needPhoto = !LIVE || doc === 'passport' || doc === 'dl'
+  const blocked = (needPhoto && (!file || progress < 100)) || (needNum && !/^\d{11}$/.test(idNumber)) || uploading
+  const next = async () => {
+    if (LIVE && file?.raw) {
+      setUploading(true)
+      try { save({ docPath: await uploadKycDoc(file.raw) }) } catch (e) { setUploading(false); toast.error('Upload failed', { description: String((e as Error).message ?? e) }); return }
+      setUploading(false)
+    }
+    save({ doc, idNumber: needNum ? idNumber : '' })
+    nav('/verification/liveness')
+  }
   useEffect(() => {
     if (!file) return
     setProgress(0)
@@ -120,7 +138,7 @@ export function IdDocument() {
       <OfferProgress step={1} total={4} label="Identity document" />
       <p className="mb-2 text-[13px] text-ink-2">Document type</p>
       <div className="space-y-2.5" role="radiogroup">
-        {DOCS.map((x) => {
+        {list.map((x) => {
           const on = doc === x.k
           return (
             <button key={x.k} type="button" role="radio" aria-checked={on} onClick={() => { setDoc(x.k); setFile(null) }} className={cn('flex w-full items-center gap-3 rounded-[14px] border px-3.5 py-3 text-left', on ? 'border-gold/70 bg-gold/[0.05]' : 'border-line bg-surface')}>
@@ -131,8 +149,18 @@ export function IdDocument() {
           )
         })}
       </div>
-      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const fl = e.target.files?.[0]; if (fl) setFile({ name: fl.name, url: URL.createObjectURL(fl) }); e.target.value = '' }} />
-      <button type="button" onClick={() => input.current?.click()} className={cn('mt-4 flex h-[150px] w-full flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-dashed text-center', file ? 'border-green/50' : 'border-line-strong bg-surface')}>
+      <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const fl = e.target.files?.[0]; if (fl) setFile({ name: fl.name, url: URL.createObjectURL(fl), raw: fl }); e.target.value = '' }} />
+      {needNum && (
+        <label className="mt-4 block">
+          <span className="mb-1.5 block text-[13px] text-ink-2">{doc === 'bvn' ? 'BVN' : 'NIN'} (11 digits)</span>
+          <span className="flex h-[52px] items-center gap-3 rounded-[14px] border border-line bg-surface px-4 focus-within:border-gold/60">
+            <Lock className="size-[18px] text-ink-3" />
+            <input inputMode="numeric" maxLength={11} value={idNumber} onChange={(e) => setIdNumber(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="00000000000" className="min-w-0 flex-1 bg-transparent font-mono text-[16px] tracking-wider outline-none placeholder:text-ink-3/50" />
+          </span>
+          <span className="mt-1.5 block text-xs text-ink-3">Checked with the national database. We only keep the last 4 digits.{doc === 'bvn' ? ' Dial *565*0# to get your BVN.' : ''}</span>
+        </label>
+      )}
+      {doc !== 'bvn' && <button type="button" onClick={() => input.current?.click()} className={cn('mt-4 flex h-[150px] w-full flex-col items-center justify-center overflow-hidden rounded-[18px] border-2 border-dashed text-center', file ? 'border-green/50' : 'border-line-strong bg-surface')}>
         {file ? (
           <span className="relative size-full">
             <img src={file.url} alt="" className="size-full object-cover opacity-60" />
@@ -141,10 +169,10 @@ export function IdDocument() {
               <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-3"><m.span className="block h-full bg-green" animate={{ width: `${progress}%` }} /></span>
             </span>
           </span>
-        ) : (<><Camera className="size-6 text-gold" /><span className="mt-2.5 text-[15px] font-semibold">Scan your {d.t}</span><span className="mt-1 text-xs text-ink-3">JPG or PNG · max 8 MB</span></>)}
-      </button>
+        ) : (<><Camera className="size-6 text-gold" /><span className="mt-2.5 text-[15px] font-semibold">Scan your {d.t}</span><span className="mt-1 text-xs text-ink-3">{needPhoto ? 'JPG or PNG · max 8 MB' : 'Optional · speeds up manual review'}</span></>)}
+      </button>}
       {file && progress >= 100 && <button type="button" onClick={() => input.current?.click()} className="mt-2 flex w-full items-center justify-center gap-1.5 text-[13px] font-medium text-gold"><RotateCcw className="size-3.5" />Retake photo</button>}
-      <MBottomAction><button type="button" disabled={!file || progress < 100} className={mBtn.gold} onClick={() => { save({ doc }); nav('/verification/liveness') }}><ArrowRight className="size-[18px]" />Continue</button></MBottomAction>
+      <MBottomAction><button type="button" disabled={blocked} className={mBtn.gold} onClick={() => void next()}>{uploading ? <Loader className="size-[18px] animate-spin" /> : <ArrowRight className="size-[18px]" />}{uploading ? 'Uploading…' : 'Continue'}</button></MBottomAction>
     </div>
   )
 }
@@ -160,6 +188,7 @@ export function Liveness() {
   const [cam, setCam] = useState<'idle' | 'ready' | 'denied'>('idle')
   const [phase, setPhase] = useState<'wait' | 'run' | 'done'>('wait')
   const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     let cancelled = false
     navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'user', width: 480 } })
@@ -172,7 +201,20 @@ export function Liveness() {
     PROMPTS.forEach((_, i) => setTimeout(() => setStep(i), i * 1800))
     setTimeout(() => setPhase('done'), PROMPTS.length * 1800 + 400)
   }
-  const submit = () => { stream.current?.getTracks().forEach((t) => t.stop()); submitKyc(); sessionStorage.setItem('bs-kyc-t', String(Date.now())); nav('/verification/review') }
+  const submit = async () => {
+    if (LIVE) {
+      setBusy(true)
+      const selfie = captureFrame(video.current)
+      const r = await submitKycLive(selfie)
+      stream.current?.getTracks().forEach((t) => t.stop())
+      setBusy(false)
+      if (r.status === 'approved') { toast.success('Verification approved', { description: 'Tier 2 is active.' }); nav('/verification/approved') }
+      else if (r.status === 'review') nav('/verification/review')
+      else { toast.error('Verification unsuccessful', { description: r.reason }); nav('/verification/details') }
+      return
+    }
+    stream.current?.getTracks().forEach((t) => t.stop()); submitKyc(); sessionStorage.setItem('bs-kyc-t', String(Date.now())); nav('/verification/review')
+  }
   const pct = phase === 'done' ? 100 : phase === 'run' ? ((step + 1) / PROMPTS.length) * 100 : 0
   return (
     <div>
@@ -191,14 +233,14 @@ export function Liveness() {
       </div>
       <AnimatePresence mode="wait">
         <m.p key={phase + step} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={cn('mt-4 flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold', phase === 'done' ? 'bg-green/10 text-green' : 'bg-gold/10 text-gold')}>
-          <ScanFace className="size-4" />{phase === 'done' ? 'Liveness confirmed' : phase === 'run' ? PROMPTS[step] : cam === 'denied' ? 'Camera blocked — simulated scan will run' : 'Position your face inside the oval'}
+          <ScanFace className="size-4" />{phase === 'done' ? 'Liveness confirmed' : phase === 'run' ? PROMPTS[step] : cam === 'denied' ? (LIVE ? 'Allow camera access in your browser to continue' : 'Camera blocked — simulated scan will run') : 'Position your face inside the oval'}
         </m.p>
       </AnimatePresence>
       <ul className="mt-4 space-y-2 text-[13px] text-ink-3">{['Find even lighting, no backlight', 'Remove glasses, hats and masks', 'Hold still until the ring completes'].map((t) => <li key={t} className="flex items-center gap-2.5"><Check className="size-4" />{t}</li>)}</ul>
       <MBottomAction>
         {phase === 'done'
-          ? <button type="button" className={mBtn.gold} onClick={submit}><CircleCheck className="size-[18px]" />Submit for review</button>
-          : <button type="button" disabled={phase === 'run'} className={mBtn.gold} onClick={start}><Camera className="size-[18px]" />{phase === 'run' ? 'Scanning…' : 'Start face scan'}</button>}
+          ? <button type="button" disabled={busy} className={mBtn.gold} onClick={() => void submit()}>{busy ? <Loader className="size-[18px] animate-spin" /> : <CircleCheck className="size-[18px]" />}{busy ? 'Verifying…' : 'Submit for review'}</button>
+          : <button type="button" disabled={phase === 'run' || (LIVE && cam !== 'ready')} className={mBtn.gold} onClick={start}><Camera className="size-[18px]" />{phase === 'run' ? 'Scanning…' : 'Start face scan'}</button>}
       </MBottomAction>
     </div>
   )
@@ -214,12 +256,13 @@ export function UnderReview() {
   const [t0] = useState(() => Number(sessionStorage.getItem('bs-kyc-t') ?? (sessionStorage.setItem('bs-kyc-t', String(Date.now())), Date.now())))
   const [done, setDone] = useState(user.kyc === 'approved' ? 4 : 0)
   useEffect(() => {
-    if (user.kyc === 'approved') { setDone(4); return }
+    if (user.kyc === 'approved') { setDone(4); if (LIVE) setTimeout(() => nav('/verification/approved'), 900); return }
+    if (LIVE) { setDone(2); return }
     const timers = [1200, 2600, 4000, 8500].map((ms, i) => setTimeout(() => setDone(i + 1), Math.max(300, ms - (Date.now() - t0))))
     return () => timers.forEach(clearTimeout)
   }, [t0, user.kyc])
   useEffect(() => {
-    if (done === 4 && user.kyc !== 'approved') { approve(); toast.success('Verification approved', { description: 'Tier 2 is active.' }); setTimeout(() => nav('/verification/approved'), 1200) }
+    if (!LIVE && done === 4 && user.kyc !== 'approved') { approve(); toast.success('Verification approved', { description: 'Tier 2 is active.' }); setTimeout(() => nav('/verification/approved'), 1200) }
   }, [done]) // eslint-disable-line
   return (
     <div>
@@ -257,7 +300,7 @@ export function Approved() {
   const nav = useNavigate()
   const user = useApp((s) => s.user)
   const approve = useApp((s) => s.approveKyc)
-  useEffect(() => { if (user.kyc !== 'approved') approve(); sessionStorage.removeItem('bs-kyc-t') }, []) // eslint-disable-line
+  useEffect(() => { if (LIVE) { if (user.kyc !== 'approved') nav('/verification', { replace: true }); return } if (user.kyc !== 'approved') approve(); sessionStorage.removeItem('bs-kyc-t') }, []) // eslint-disable-line
   return (
     <div>
       <div className="flex justify-end pt-[max(14px,env(safe-area-inset-top))]"><MIconBtn icon={X} label="Close" className="border-0 bg-transparent" onClick={() => nav('/home')} /></div>

@@ -7,6 +7,9 @@ import { useApp } from '@/store/app'
 import { Badge, Button, Panel } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { VHeader, Tips } from './shared'
+import { toast } from 'sonner'
+import { LIVE } from '@/lib/env'
+import { captureFrame, submitKycLive } from '@/lib/kycLive'
 
 const prompts = ['Look straight at the camera', 'Turn your head slowly to the left', 'Now slowly to the right']
 
@@ -19,6 +22,16 @@ export default function Liveness() {
   const [cam, setCam] = useState<'idle' | 'ready' | 'denied'>('idle')
   const [phase, setPhase] = useState<'wait' | 'run' | 'done'>('wait')
   const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const submitLive = async () => {
+    setBusy(true)
+    const r = await submitKycLive(captureFrame(video.current))
+    stream.current?.getTracks().forEach((t) => t.stop())
+    setBusy(false)
+    if (r.status === 'approved') { toast.success('Verification approved', { description: 'Tier 2 is active.' }); nav('/verification/approved') }
+    else if (r.status === 'review') nav('/verification/review')
+    else { toast.error('Verification unsuccessful', { description: r.reason }); nav('/verification/details') }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -76,7 +89,7 @@ export default function Liveness() {
         <div className="space-y-4">
           <Panel title="Before you start"><Tips good={['Find even lighting — face a window if you can', 'Remove hats, sunglasses and face coverings', 'Hold the device at eye level']} bad={['No filters, masks or other people in frame', 'Do not photograph a photo or a screen']} /></Panel>
           {phase === 'done' ? (
-            <Button block size="lg" icon={CheckCircle2} className="group" onClick={() => { stream.current?.getTracks().forEach((t) => t.stop()); submitKyc(); nav('/verification/review') }}>Submit for review<Shine /></Button>
+            <Button block size="lg" icon={CheckCircle2} className="group" loading={busy} onClick={() => { if (LIVE) { void submitLive(); return } stream.current?.getTracks().forEach((t) => t.stop()); submitKyc(); nav('/verification/review') }}>Submit for review<Shine /></Button>
           ) : (
             <Button block size="lg" icon={Video} loading={phase === 'run'} onClick={start}>{phase === 'run' ? 'Checking…' : 'Start liveness check'}</Button>
           )}

@@ -9,8 +9,14 @@ import { MAmount, MBottomAction, MHeader, MLabel, MSheet, MSwitch } from '@/comp
 import { Verified } from '@/components/ui'
 import { directory } from '@/data/people'
 import { cn, formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import LiveTransfer from '@/components/live/Transfer'
 
-export default function MTransfer() {
+export default function TransferPage() {
+  return LIVE ? <LiveTransfer /> : <MTransfer />
+}
+
+function MTransfer() {
   const nav = useNavigate()
   const w = useApp((s) => s.wallet)
   const transfer = useApp((s) => s.transfer)

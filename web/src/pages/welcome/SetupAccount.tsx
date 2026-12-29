@@ -8,6 +8,8 @@ import { Badge, Button, IconBox, Modal, Field, Select } from '@/components/ui'
 import { SplitHeadline, Stagger, Item, Spotlight, Shine, Magnetic, NumberTicker } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { cn, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { LiveAddBank } from '@/components/live/AddBank'
 
 export default function SetupAccount() {
   const user = useApp((s) => s.user)
@@ -109,6 +111,7 @@ export default function SetupAccount() {
       </main>
 
       <Modal open={bankOpen} onClose={() => setBankOpen(false)} width={460}>
+        {LIVE ? (<><h2 className="font-display text-2xl font-bold">Add a payout account</h2><LiveAddBank className="mt-6" onCancel={() => setBankOpen(false)} onDone={() => { setPref('setup_payout', true); setBankOpen(false) }} /></>) : (<>
         <IconBox icon={Landmark} size={44} />
         <h2 className="mt-4 font-display text-2xl font-bold">Add a payout account</h2>
         <p className="mt-1 text-sm text-ink-2">It must be in your own name — {user.name}.</p>
@@ -120,6 +123,7 @@ export default function SetupAccount() {
           <Button variant="outline" onClick={() => setBankOpen(false)}>Cancel</Button>
           <Button disabled={acct.length !== 10} icon={Check} onClick={() => { addBank(bank, acct.slice(-4)); setPref('setup_payout', true); setBankOpen(false); toast.success('Payout account added', { description: `${bank} ••••${acct.slice(-4)}` }) }}>Save account</Button>
         </div>
+      </>)}
       </Modal>
     </div>
   )

@@ -7,6 +7,7 @@ import { MDetails, MStatusGlyph, mBtn } from '@/m/p2p/shared'
 import { useTitle } from '@/store/shell'
 import { useServices, CAT_LABEL } from '@/store/services'
 import { copy, fmtDate, fmtTime, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 
 /** M41.6 — Receipt & token */
 export default function BillReceipt() {
@@ -42,7 +43,7 @@ export default function BillReceipt() {
             {[
               [Copy, 'Copy', () => { copy(r.token!.replace(/ /g, '')); toast.success('Token copied') }],
               [Share2, 'Share', () => { copy(shareText); toast.success('Receipt copied to share') }],
-              [MessageSquareText, 'Resend SMS', () => toast.success('Token sent by SMS', { description: 'Simulated — no SMS is sent in this prototype.' })],
+              [MessageSquareText, 'Resend SMS', () => (LIVE ? toast('SMS resend is coming soon', { description: 'Copy or share the token for now.' }) : toast.success('Token sent by SMS', { description: 'Simulated — no SMS is sent in this prototype.' }))],
             ].map(([I, l, f]) => {
               const Ic = I as typeof Copy
               return <button key={l as string} type="button" onClick={f as () => void} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-ink/5 px-3 text-[12px] font-medium text-ink-2 active:bg-ink/10"><Ic className="size-3.5" />{l as string}</button>

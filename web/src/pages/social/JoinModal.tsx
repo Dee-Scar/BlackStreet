@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/store/app'
 import { Button, Modal, Row } from '@/components/ui'
 import { ngn, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 
 /** Subscribe-from-wallet dialog used by paid communities and paid live rooms */
 export function JoinPaidModal({ open, onClose, name, price, onJoined, kind = 'community', members }: { open: boolean; onClose: () => void; name: string; price: number; onJoined: () => void; kind?: 'community' | 'room'; members?: number }) {
@@ -12,6 +13,7 @@ export function JoinPaidModal({ open, onClose, name, price, onJoined, kind = 'co
   const [busy, setBusy] = useState(false)
   const short = available < price
   const pay = async () => {
+    if (LIVE) { toast('Paid memberships are coming soon', { description: 'Free communities are open to join now.' }); onClose(); return }
     setBusy(true); await sleep(1000)
     const id = 'BS-SUB-' + Math.floor(Math.random() * 90000 + 10000)
     adjust({ available: -price }, { id, kind: 'sub', title: kind === 'room' ? `${name} · live access` : `${name} subscription`, sub: kind === 'room' ? 'Paid group · monthly' : 'Community · monthly', amount: -price, status: 'completed' },

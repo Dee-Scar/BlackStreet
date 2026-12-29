@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import { TriangleAlert, Eye, EyeOff, FlaskConical, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, List, Wallet, Lock, Hourglass, Timer, ChevronRight, ShieldCheck, Banknote, Scale, KeyRound, ChevronDown } from 'lucide-react'
-import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
-import { Avatar, Badge, Button, IconBox, LinkMore, Modal, OtpInput, StatusBadge, Notice } from '@/components/ui'
+import { Avatar, Badge, Button, IconBox, LinkMore, StatusBadge, Notice } from '@/components/ui'
 import { Reveal, Stagger, Item, Spotlight, Shine } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { Money, txVisual, amountTone } from './shared'
 import { cn, fmtTime, mmss } from '@/lib/utils'
+import { PinSetup } from '@/components/live/PinSetup'
 
 export default function Overview() {
   const w = useApp((s) => s.wallet)
@@ -18,10 +18,8 @@ export default function Overview() {
   const orders = useApp((s) => s.orders)
   const txns = useApp((s) => s.txns)
   const user = useApp((s) => s.user)
-  const setPin = useApp((s) => s.setPin)
   const nav = useNavigate()
   const [pinOpen, setPinOpen] = useState(false)
-  const [pin, setPinV] = useState('')
   const [cur, setCur] = useState<'NGN' | 'USDT'>('NGN')
   useTitle('Wallet', hide ? 'Balances hidden · prototype environment' : 'Simulated balances · prototype environment')
 
@@ -181,14 +179,7 @@ export default function Overview() {
         </div>
       </div>
 
-      <Modal open={pinOpen} onClose={() => setPinOpen(false)} width={480}>
-        <IconBox icon={KeyRound} size={44} />
-        <h2 className="mt-4 font-display text-2xl font-bold">Create your transaction PIN</h2>
-        <p className="mt-1 text-sm text-ink-2">Six digits. You’ll enter it for every withdrawal and transfer. Avoid birthdays and repeated numbers.</p>
-        <div className="mt-6"><OtpInput value={pin} onChange={setPinV} mask size={56} /></div>
-        <Button block className="mt-6" disabled={pin.length < 6 || /^(\d)\1+$/.test(pin)} onClick={() => { setPin(); setPinOpen(false); toast.success('Transaction PIN set', { description: 'Withdrawals are now enabled.' }) }}>Save PIN</Button>
-        {/^(\d)\1+$/.test(pin) && <p className="mt-2 text-center text-xs text-red">Too easy to guess — avoid repeated digits.</p>}
-      </Modal>
+      <PinSetup open={pinOpen} onClose={() => setPinOpen(false)} />
     </div>
   )
 }

@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
 import {
   User, ShieldCheck, Bell, CreditCard, Gauge, Palette, FileText, KeyRound, Smartphone, LifeBuoy, Monitor, Lock, ListChecks, AlertTriangle, Hourglass,
-  Mail, MessageSquare, Moon, Globe, Trash2, Plus, Landmark, Wallet, Bitcoin, Download, Check, Eye, Sun, Laptop, ShieldAlert, Fingerprint, LogOut, Star,
+  Mail, MessageSquare, Moon, Globe, Trash2, Plus, Landmark, Wallet, Bitcoin, Download, Check, Eye, Sun, Laptop, ShieldAlert, LogOut, Star,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
@@ -12,6 +12,10 @@ import { Avatar, Badge, Button, CopyBtn, Field, IconBox, Modal, Notice, OtpInput
 import { NumberTicker, Page, Reveal } from '@/components/fx'
 import { cn, downloadText, fmtDate, ngn, sleep } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
+import { LIVE } from '@/lib/env'
+import { LiveAddBank } from '@/components/live/AddBank'
+import { PinSetup } from '@/components/live/PinSetup'
+import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 const TABS = [
   { id: 'account', label: 'Account', icon: User, sub: 'Personal info, region and closure' },
@@ -131,7 +135,6 @@ const sessions = [
 function SecurityTab() {
   const user = useApp((s) => s.user)
   const setUser = useApp((s) => s.setUser)
-  const setPin = useApp((s) => s.setPin)
   const prefs = useApp((s) => s.prefs)
   const setPref = useApp((s) => s.setPref)
   const [pw, setPw] = useState(false)
@@ -139,7 +142,7 @@ function SecurityTab() {
   const [sess, setSess] = useState(sessions)
   const [showSess, setShowSess] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
-  const [newPin, setNewPin] = useState('')
+  const [tfa, setTfa] = useState(false)
   const [pending, setPending] = useState<null | (() => void)>(null)
 
   const whitelist = !!prefs.sec_whitelist
@@ -155,7 +158,7 @@ function SecurityTab() {
         <Reveal>
           <Panel title="Sign-in security" bodyClass="p-0">
             <SRow icon={KeyRound} title="Password" sub="Last changed 94 days ago" right={<><Badge tone="amber">Change soon</Badge><Button size="sm" variant="secondary" onClick={() => setPw(true)}>Change</Button></>} />
-            <SRow icon={Smartphone} tone={user.twoFA ? 'green' : 'amber'} title="Two-factor authentication" sub="Authenticator app · required for withdrawals" right={<><Badge tone={user.twoFA ? 'green' : 'red'}>{user.twoFA ? 'On' : 'Off'}</Badge><Toggle on={user.twoFA} onChange={(v) => { setUser({ twoFA: v }); toast[v ? 'success' : 'warning'](v ? '2FA turned on' : '2FA turned off — your account is less secure') }} label="2FA" /></>} />
+            <SRow icon={Smartphone} tone={user.twoFA ? 'green' : 'amber'} title="Two-factor authentication" sub="Authenticator app · required for withdrawals" right={<><Badge tone={user.twoFA ? 'green' : 'red'}>{user.twoFA ? 'On' : 'Off'}</Badge><Toggle on={user.twoFA} onChange={(v) => { if (LIVE) { if (v) setTfa(true); else void disableTwoFactor(); return } setUser({ twoFA: v }); toast[v ? 'success' : 'warning'](v ? '2FA turned on' : '2FA turned off — your account is less secure') }} label="2FA" /></>} />
             <SRow icon={ListChecks} tone={codes ? 'green' : 'red'} title="Backup codes" sub="Use these if you lose your phone" right={<><Badge tone={codes ? 'green' : 'red'}>{codes ? 'Saved' : 'Missing'}</Badge><Button size="sm" variant="secondary" onClick={() => setCodes(Array.from({ length: 8 }, () => Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase()))}>{codes ? 'Regenerate' : 'Generate'}</Button></>} />
             <SRow icon={Monitor} title="Active sessions" sub={`${sess.length} device${sess.length === 1 ? '' : 's'} signed in`} right={<Button size="sm" variant="secondary" onClick={() => setShowSess(true)}>Manage</Button>} />
           </Panel>
@@ -163,7 +166,7 @@ function SecurityTab() {
 
         <Reveal delay={0.05}>
           <Panel title="Transaction security" bodyClass="p-0">
-            <SRow icon={Lock} tone={user.pinSet ? 'green' : 'amber'} title="Transaction PIN" sub="Required to release escrow, withdraw and transfer" right={<><Badge tone={user.pinSet ? 'green' : 'amber'}>{user.pinSet ? 'Set' : 'Not set'}</Badge><Button size="sm" variant="secondary" onClick={() => { setNewPin(''); setPinOpen(true) }}>{user.pinSet ? 'Change' : 'Set PIN'}</Button></>} />
+            <SRow icon={Lock} tone={user.pinSet ? 'green' : 'amber'} title="Transaction PIN" sub="Required to release escrow, withdraw and transfer" right={<><Badge tone={user.pinSet ? 'green' : 'amber'}>{user.pinSet ? 'Set' : 'Not set'}</Badge><Button size="sm" variant="secondary" onClick={() => setPinOpen(true)}>{user.pinSet ? 'Change' : 'Set PIN'}</Button></>} />
             <SRow icon={ShieldAlert} title="Withdrawal whitelist" sub="Only withdraw to saved accounts after a 24 h cool-down" right={<><Badge tone={whitelist ? 'green' : 'neutral'}>{whitelist ? 'On' : 'Off'}</Badge><Toggle on={whitelist} onChange={(v) => guard(() => { setPref('sec_whitelist', v); toast.success(`Whitelist ${v ? 'on' : 'off'}`) })()} label="Whitelist" /></>} />
             <SRow icon={AlertTriangle} title="Large transfer confirmation" sub="Extra email check above ₦1,000,000" right={<Toggle on={bigConfirm} onChange={(v) => guard(() => setPref('sec_large', v))()} label="Large transfer confirmation" />} />
             <SRow icon={Hourglass} title="Post-reset hold" sub="Pause withdrawals for 24 h after a password or 2FA reset" right={<Toggle on={hold} onChange={(v) => guard(() => setPref('sec_hold', v))()} label="Post-reset hold" />} />
@@ -232,17 +235,8 @@ function SecurityTab() {
         </div>
       </Modal>
 
-      {/* set pin */}
-      <Modal open={pinOpen} onClose={() => setPinOpen(false)} width={420}>
-        <div className="text-center">
-          <IconBox icon={Fingerprint} size={48} className="mx-auto" />
-          <h3 className="mt-4 font-display text-lg font-bold">{user.pinSet ? 'Choose a new PIN' : 'Create your transaction PIN'}</h3>
-          <p className="mt-1 text-sm text-ink-2">Avoid birthdays and repeated digits.</p>
-          <div className="mt-5 flex justify-center"><OtpInput length={4} value={newPin} onChange={setNewPin} mask autoFocus error={/^(\d)\1{3}$/.test(newPin) || newPin === '1234'} /></div>
-          {(/^(\d)\1{3}$/.test(newPin) || newPin === '1234') && <p className="mt-2 text-xs text-red">That PIN is too easy to guess.</p>}
-          <Button block className="mt-6" disabled={newPin.length < 4 || /^(\d)\1{3}$/.test(newPin) || newPin === '1234'} onClick={() => { setPin(); setPinOpen(false); toast.success('Transaction PIN saved') }}>Save PIN</Button>
-        </div>
-      </Modal>
+      <PinSetup open={pinOpen} onClose={() => setPinOpen(false)} />
+      {LIVE && <TwoFactorSetup open={tfa} onClose={() => setTfa(false)} />}
 
       <PinModal open={!!pending} onClose={() => setPending(null)} onOk={() => { pending?.(); toast.success('Security setting updated') }} />
     </div>
@@ -536,6 +530,7 @@ function PaymentsTab() {
       </div>
 
       <Modal open={add} onClose={() => setAdd(false)} width={460}>
+        {LIVE ? (<><h3 className="font-display text-lg font-bold">Add bank account</h3><LiveAddBank className="mt-5" onCancel={() => setAdd(false)} onDone={() => setAdd(false)} /></>) : (<>
         <h3 className="font-display text-lg font-bold">Add bank account</h3>
         <p className="mt-1 text-sm text-ink-2">We’ll check the account name matches your verified name.</p>
         <div className="mt-5 space-y-4">
@@ -553,6 +548,7 @@ function PaymentsTab() {
           <Button variant="ghost" onClick={() => setAdd(false)}>Cancel</Button>
           <Button disabled={!resolved} onClick={() => { addBank(bank, acct.slice(-4)); setAdd(false); toast.success(`${bank} ••••${acct.slice(-4)} added`) }}>Add account</Button>
         </div>
+      </>)}
       </Modal>
 
       <Modal open={!!rm} onClose={() => setRm(null)} width={420}>

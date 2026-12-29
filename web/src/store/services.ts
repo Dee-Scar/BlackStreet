@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { makeRef } from '@/lib/utils'
 import { useApp } from '@/store/app'
+import { LIVE } from '@/lib/env'
 
 /* ------------------------------------------------------------------
    Bills & gift cards (BS.pen M41 / M42). All money is simulated:
@@ -21,7 +22,7 @@ export type BillDraft = {
   units?: string // "94.2 kWh"
 }
 
-export type BillReceipt = BillDraft & { id: string; at: number; token?: string }
+export type BillReceipt = BillDraft & { id: string; at: number; token?: string; status?: 'completed' | 'processing' | 'failed' }
 
 export type Beneficiary = { id: string; cat: BillCat; provider: string; plan?: string; account: string; label: string; amount: number; note: string }
 
@@ -50,6 +51,8 @@ type S = {
   redemptions: Redemption[]
   setDraft: (d: BillDraft) => void
   payBill: () => BillReceipt | null
+  /** Live backend: debits the wallet on the server and pays the biller. Throws a readable Error on failure. */
+  payBillLive: (pin?: string, phone?: string) => Promise<BillReceipt>
   saveBeneficiary: (r: BillReceipt) => boolean
   removeBeneficiary: (id: string) => void
   buyGift: (p: { brand: string; usd: number; qty: number; rate: number }) => GiftPurchase
@@ -69,13 +72,13 @@ export const useServices = create<S>()(
     (set, get) => ({
       draft: null,
       receipts: [],
-      beneficiaries: [
+      beneficiaries: LIVE ? [] : [
         { id: 'b1', cat: 'electricity', provider: 'Ikeja Electric', plan: 'Prepaid', account: '4512 8899 01', label: 'Ikeja Electric · 4512 8899', amount: 18000, note: 'Last paid 2 Dec' },
         { id: 'b2', cat: 'cable', provider: 'DSTV', plan: 'DSTV Compact', account: '7023 4418 92', label: 'DSTV Compact · 7023 4418', amount: 19000, note: 'Renews 18 Dec' },
       ],
       giftOrders: [],
       purchases: [],
-      redemptions: [
+      redemptions: LIVE ? [] : [
         { code: 'BSTR-9920-6KQ1-4417', amount: 10000, at: now - 2 * D },
         { code: 'BSTR-2214-8HZ3-8890', amount: 5000, at: now - 16 * D },
       ],
@@ -96,13 +99,32 @@ export const useServices = create<S>()(
         return r
       },
 
+      payBillLive: async (pin, phone) => {
+        const d = get().draft
+        if (!d) throw new Error('Nothing to pay — start again.')
+        const { billsApi, errMsg } = await import('@/lib/api')
+        try {
+          const r = await billsApi.pay({ cat: d.cat, provider: d.provider, plan: d.plan, account: d.account.replace(/\s/g, ''), amount: d.amount, phone, pin })
+          if (r.status === 'failed') throw new Error(r.message || 'The biller rejected this payment. Your wallet was refunded.')
+          const rec: BillReceipt = { ...d, id: r.id, at: Date.now(), amount: r.amount, fee: r.fee, token: r.token ?? undefined, units: r.units ?? d.units, status: r.status }
+          set((s) => ({ receipts: [rec, ...s.receipts.filter((x) => x.id !== rec.id)], draft: null }))
+          return rec
+        } catch (e) {
+          throw new Error(e instanceof Error && !(e as { code?: string }).code ? e.message : errMsg(e))
+        }
+      },
+
       saveBeneficiary: (r) => {
         if (get().beneficiaries.some((b) => b.account === r.account && b.provider === r.provider)) return false
         const b: Beneficiary = { id: makeRef('BEN'), cat: r.cat, provider: r.provider, plan: r.plan, account: r.account, label: `${r.cat === 'cable' && r.plan ? r.plan : r.provider} · ${r.account.slice(0, 9)}`, amount: r.amount, note: 'Saved just now' }
         set((s) => ({ beneficiaries: [b, ...s.beneficiaries] }))
+        if (LIVE) void import('@/lib/api').then(({ billsApi }) => { const { id: _id, ...rest } = b; return billsApi.saveBeneficiary(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined))) })
         return true
       },
-      removeBeneficiary: (id) => set((s) => ({ beneficiaries: s.beneficiaries.filter((b) => b.id !== id) })),
+      removeBeneficiary: (id) => {
+        set((s) => ({ beneficiaries: s.beneficiaries.filter((b) => b.id !== id) }))
+        if (LIVE) void import('@/lib/api').then(({ billsApi }) => billsApi.removeBeneficiary(id))
+      },
 
       buyGift: ({ brand, usd, qty, rate }) => {
         const ngn = usd * qty * rate
@@ -150,7 +172,7 @@ export const useServices = create<S>()(
         set((s) => ({ redemptions: [{ code, amount, at: Date.now() }, ...s.redemptions] }))
       },
     }),
-    { name: 'blackstreet-services', partialize: (s) => ({ receipts: s.receipts, beneficiaries: s.beneficiaries, giftOrders: s.giftOrders, purchases: s.purchases, redemptions: s.redemptions, draft: s.draft }) },
+    { name: LIVE ? 'blackstreet-services-live' : 'blackstreet-services', partialize: LIVE ? (s) => ({ draft: s.draft, giftOrders: s.giftOrders, purchases: s.purchases }) as unknown as S : (s) => ({ receipts: s.receipts, beneficiaries: s.beneficiaries, giftOrders: s.giftOrders, purchases: s.purchases, redemptions: s.redemptions, draft: s.draft }) },
   ),
 )
 
@@ -186,6 +208,12 @@ export const OTHER: Record<'internet' | 'betting' | 'education' | 'water', { pro
 }
 export const BILL_FEE = (cat: BillCat, amount: number) => (cat === 'airtime' || cat === 'data' ? 0 : Math.min(150, Math.round(amount * 0.0029 * 100) / 100))
 export const lookupName = (account: string) => (account.replace(/\D/g, '').length >= 8 ? useApp.getState().user.name.toUpperCase() : '')
+/** Account-name lookup with the biller (live) or the local stand-in (demo). Resolves '' when not found. */
+export async function lookupBiller(cat: BillCat, provider: string, account: string, plan?: string): Promise<string> {
+  if (!LIVE) return lookupName(account)
+  const { billsApi } = await import('@/lib/api')
+  return billsApi.verify({ cat, provider, account: account.replace(/\s/g, ''), plan }).then((r) => r.name).catch(() => '')
+}
 
 export const BRANDS = [
   { id: 'Amazon', ini: 'AMZ', c: '#F0A33A', buy: 1640, sell: 1420, chg: 2.1 },

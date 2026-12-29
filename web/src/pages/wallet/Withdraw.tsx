@@ -9,9 +9,12 @@ import { Shine } from '@/components/fx'
 import { SuccessDialog } from '@/components/SuccessDialog'
 import { formatInputAmount, ngn, parseAmount, sleep, mmss } from '@/lib/utils'
 import { useCountdown } from '@/components/ui'
+import { LIVE } from '@/lib/env'
+import { payoutFee, withPin, liveErr } from '@/lib/liveMoney'
+import { LiveAddBank } from '@/components/live/AddBank'
 
 export default function Withdraw() {
-  useTitle('Withdraw funds', 'Simulated withdrawal · prototype only')
+  useTitle('Withdraw funds', LIVE ? 'Paid out by Paystack to your own bank account' : 'Simulated withdrawal · prototype only')
   const w = useApp((s) => s.wallet)
   const user = useApp((s) => s.user)
   const banks = useApp((s) => s.bankAccounts)
@@ -29,10 +32,10 @@ export default function Withdraw() {
   const [expires] = useState(() => Date.now() + 292_000)
   const left = useCountdown(expires)
   const n = parseAmount(amt)
-  const fee = 50
+  const fee = LIVE ? payoutFee(n) : 50
   const b = banks.find((x) => x.id === bank)
   const err = n <= 0 ? 'Enter an amount' : n + fee > w.available ? 'That’s more than your available balance' : n < 1000 ? 'Minimum withdrawal is ₦1,000' : ''
-  const can = !err && pin.length === 6 && !!b
+  const can = !err && pin.length === 4 && !!b
   const pct = (p: number) => setAmt(formatInputAmount(String(Math.floor((w.available - fee) * p))) + '.00')
 
   return (
@@ -53,19 +56,28 @@ export default function Withdraw() {
             </div>
           </Panel>
           <Panel title="Security verification" sub="Required for every withdrawal">
-            {!user.pinSet && <Notice className="mb-4" tone="amber" icon={KeyRound} title="You haven’t set a transaction PIN yet">The 6 digits you enter below will become your PIN.</Notice>}
-            <p className="mb-3 text-sm text-ink-2">Enter your 6-digit transaction PIN</p>
-            <OtpInput value={pin} onChange={setPin} mask size={46} autoFocus={false} />
+            {!user.pinSet && <Notice className="mb-4" tone="amber" icon={KeyRound} title="You haven’t set a transaction PIN yet">The 4 digits you enter below will become your PIN.</Notice>}
+            <p className="mb-3 text-sm text-ink-2">Enter your 4-digit transaction PIN</p>
+            <OtpInput length={4} value={pin} onChange={setPin} mask size={52} autoFocus={false} />
             <p className="mt-3 text-xs text-ink-3">Your PIN is never displayed, stored in plain text or requested by BlackStreet support.</p>
-            <div className="mt-4 flex items-center gap-3 rounded-[12px] border border-line bg-surface-2 px-4 py-3">
+            {!LIVE && <div className="mt-4 flex items-center gap-3 rounded-[12px] border border-line bg-surface-2 px-4 py-3">
               <span className="grid size-8 place-items-center rounded-[8px] bg-green-soft text-green"><Smartphone className="size-4" /></span>
               <div className="flex-1"><p className="text-sm font-medium">Two-factor code sent to your authenticator</p><p className="font-mono text-[11px] text-ink-3">Expires in {mmss(left)}</p></div>
               <Badge tone="green" icon={CheckCircle2}>Verified</Badge>
-            </div>
+            </div>}
           </Panel>
           <div className="flex items-center gap-4">
             <Button size="lg" icon={ArrowUpRight} disabled={!can} loading={loading} className="group" onClick={async () => {
-              setLoading(true); await sleep(1100)
+              setLoading(true)
+              if (LIVE) {
+                try {
+                  const { walletApi } = await import('@/lib/api')
+                  const r = await withPin(pin, (p) => walletApi.withdraw({ amount: n, bankId: b!.id, pin: p }))
+                  setDone({ id: r.reference, kind: 'withdrawal', title: 'Withdrawal to bank', sub: `${b!.bank} ••••${b!.last4}`, amount: -(n + r.fee), status: 'processing', at: Date.now() })
+                } catch (e) { toast.error('Withdrawal failed', { description: await liveErr(e) }); setPin('') }
+                setLoading(false); return
+              }
+              await sleep(1100)
               if (!user.pinSet) setPinStore()
               setDone(withdraw(n, fee, `${b!.bank} ••••${b!.last4}`)); setLoading(false)
             }}>Withdraw {ngn(n)}<Shine /></Button>
@@ -77,7 +89,7 @@ export default function Withdraw() {
             <Row label="Withdrawal amount" value={ngn(n)} />
             <Row label="Network / bank fee" value={ngn(fee)} />
             <Row label="Debited from" value="Available balance" />
-            <Row label="Arrival" value="Within 10 minutes (simulated)" />
+            <Row label="Arrival" value={LIVE ? 'Usually within minutes' : 'Within 10 minutes (simulated)'} />
             <div className="mt-2 border-t border-line pt-2"><Row label="Total debited" value={ngn(n + fee)} strong valueClass="text-2xl" /></div>
           </Panel>
           <Panel title="Balance after withdrawal">
@@ -91,6 +103,7 @@ export default function Withdraw() {
       </div>
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} width={460}>
+        {LIVE ? (<><h2 className="font-display text-2xl font-bold">Add a bank account</h2><LiveAddBank className="mt-6" onCancel={() => setAddOpen(false)} onDone={(id) => { setAddOpen(false); setBank(id) }} /></>) : (<>
         <h2 className="font-display text-2xl font-bold">Add a bank account</h2>
         <p className="mt-1 text-sm text-ink-2">The account name must match {user.name}.</p>
         <div className="mt-6 space-y-4">
@@ -101,11 +114,12 @@ export default function Withdraw() {
           <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
           <Button disabled={nb.acct.length !== 10} onClick={() => { addBank(nb.bank, nb.acct.slice(-4)); setAddOpen(false); setTimeout(() => setBank(useApp.getState().bankAccounts.at(-1)!.id)); toast.success('Bank account added') }}>Add account</Button>
         </div>
+      </>)}
       </Modal>
 
       <SuccessDialog open={!!done} onClose={() => nav('/wallet')} title="Withdrawal on its way"
         actions={<><Button variant="outline" onClick={() => nav(`/wallet/history/${done?.id}`)}>Track it</Button><Button onClick={() => nav('/wallet')}>Back to wallet</Button></>}>
-        {ngn(n)} to {b?.bank} ••••{b?.last4}. It shows as pending until the bank settles — usually within 10 minutes (simulated in ~12 seconds).
+        {ngn(n)} to {b?.bank} ••••{b?.last4}. It shows as pending until the bank settles — usually within {LIVE ? 'a few minutes' : '10 minutes (simulated in ~12 seconds)'}.
       </SuccessDialog>
     </div>
   )

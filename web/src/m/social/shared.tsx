@@ -5,6 +5,7 @@ import { useApp } from '@/store/app'
 import { MSheet } from '@/components/mobile'
 import { cn, ngn, sleep } from '@/lib/utils'
 import { mBtn } from '@/m/p2p/shared'
+import { LIVE } from '@/lib/env'
 
 /** Mobile version of the paid-join flow: charges the NGN wallet, then calls onJoined. */
 export function MJoinSheet({ open, onClose, name, price, onJoined, kind = 'community', perks }: { open: boolean; onClose: () => void; name: string; price: number; onJoined: () => void; kind?: 'community' | 'room'; perks?: string[] }) {
@@ -13,6 +14,7 @@ export function MJoinSheet({ open, onClose, name, price, onJoined, kind = 'commu
   const [busy, setBusy] = useState(false)
   const short = available < price
   const pay = async () => {
+    if (LIVE) { toast('Paid memberships are coming soon', { description: 'Free communities are open to join now.' }); onClose(); return }
     setBusy(true); await sleep(900)
     const id = 'BS-SUB-' + Math.floor(Math.random() * 90000 + 10000)
     adjust({ available: -price }, { id, kind: 'sub', title: kind === 'room' ? `${name} · live access` : `${name} subscription`, sub: kind === 'room' ? 'Paid group · monthly' : 'Community · monthly', amount: -price, status: 'completed' },

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { AuthLayout, AuthTitle } from './AuthLayout'
 import { Button, Notice, OtpInput } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { mmss, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { useLiveVerify } from '@/lib/authLive'
 
 export function useResend(start = 42) {
   const [left, setLeft] = useState(start)
@@ -15,6 +17,28 @@ export function useResend(start = 42) {
 }
 
 export default function VerifyEmail() {
+  if (LIVE) return <LiveVerify />
+  return <DemoVerify />
+}
+
+function LiveVerify() {
+  const nav = useNavigate()
+  const v = useLiveVerify(() => nav('/onboarding/focus'))
+  return (
+    <AuthLayout>
+      <AuthTitle back={{ to: '/signup', label: 'Back' }} title="Check your email" sub={<>We sent a verification link to {v.email || 'your email'}. Open it on any device — this page continues by itself.</>} />
+      <div className="flex items-center gap-3 rounded-[14px] border border-line bg-surface-2 p-4 text-sm text-ink-2"><Loader2 className="size-4 shrink-0 animate-spin text-gold" />Waiting for you to open the link…</div>
+      <Button block icon={ShieldCheck} loading={v.checking} onClick={v.check} className="group mt-6">I've verified my email<Shine /></Button>
+      <p className="mt-6 text-center text-sm text-ink-3">
+        Didn’t get it?{' '}
+        {v.left > 0 ? <span className="font-mono">Resend in {mmss(v.left).replace(/^0/, '')}</span> : <button className="font-semibold text-gold" onClick={v.resend}>Resend link</button>}
+      </p>
+      <Notice className="mt-6" title="Not in your inbox?">Check spam or promotions — the email comes from your BlackStreet Firebase project sender.</Notice>
+    </AuthLayout>
+  )
+}
+
+function DemoVerify() {
   const email = useApp((s) => s.user.email)
   const [code, setCode] = useState('')
   const [err, setErr] = useState(false)

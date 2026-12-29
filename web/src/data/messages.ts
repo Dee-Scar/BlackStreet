@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Msg = { id: string; from: 'me' | 'them' | 'system'; text: string; at: string }
+export type Msg = { id: string; from: 'me' | 'them' | 'system'; text: string; at: string; url?: string }
 export type Thread = {
   id: string
   name: string
+  avatar?: string
   kind: 'Orders' | 'Agents' | 'Support' | 'Community'
   verified?: boolean
   online?: boolean

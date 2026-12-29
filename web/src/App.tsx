@@ -7,6 +7,7 @@ import AppShell, { PageFallback } from '@/layouts/AppShell'
 import { useApp } from '@/store/app'
 import { useIsMobile } from '@/lib/device'
 import { DesktopNarrow } from '@/components/mobile'
+import { Soon } from '@/components/LiveGate'
 
 const loadFeatures = () => import('@/lib/motion-features').then((r) => r.default)
 
@@ -121,10 +122,10 @@ const router = createBrowserRouter([
           { path: '/bills/review', element: N(() => import('@/m/bills/Review')) },
           { path: '/bills/receipt/:id', element: L(() => import('@/pages/bills/Receipt'), () => import('@/m/bills/Receipt')) },
           { path: '/giftcards', element: L(() => import('@/pages/giftcards/Hub'), () => import('@/m/giftcards/Hub')) },
-          { path: '/giftcards/buy/:brand', element: N(() => import('@/m/giftcards/Buy')) },
-          { path: '/giftcards/sell', element: L(() => import('@/pages/giftcards/Sell'), () => import('@/m/giftcards/Sell')) },
-          { path: '/giftcards/redeem', element: N(() => import('@/m/giftcards/Redeem')) },
-          { path: '/giftcards/orders/:id', element: L(() => import('@/pages/giftcards/Order'), () => import('@/m/giftcards/Order')) },
+          { path: '/giftcards/buy/:brand', element: <Soon feature="Gift cards">{N(() => import('@/m/giftcards/Buy'))}</Soon> },
+          { path: '/giftcards/sell', element: <Soon feature="Gift cards">{L(() => import('@/pages/giftcards/Sell'), () => import('@/m/giftcards/Sell'))}</Soon> },
+          { path: '/giftcards/redeem', element: <Soon feature="Gift cards">{N(() => import('@/m/giftcards/Redeem'))}</Soon> },
+          { path: '/giftcards/orders/:id', element: <Soon feature="Gift cards">{L(() => import('@/pages/giftcards/Order'), () => import('@/m/giftcards/Order'))}</Soon> },
           { path: '/marketplace', element: L(() => import('@/pages/home/Marketplace'), () => import('@/m/home/Marketplace')) },
 
           { path: '/verification', element: L(() => import('@/pages/verification/ChooseLevel'), () => import('@/m/verification/ChooseLevel')) },
@@ -144,27 +145,27 @@ const router = createBrowserRouter([
           { path: '/p2p', element: L(() => import('@/pages/p2p/Marketplace'), () => import('@/m/p2p/Marketplace')) },
           { path: '/p2p/orders', element: L(() => import('@/pages/p2p/MyOrders'), () => import('@/m/p2p/MyOrders')) },
           { path: '/p2p/sellers/:id', element: L(() => import('@/pages/p2p/SellerProfile'), () => import('@/m/p2p/SellerProfile')) },
-          { path: '/p2p/buy/:offerId', element: L(() => import('@/pages/p2p/BuyAmount'), () => import('@/m/p2p/BuyAmount')) },
-          { path: '/p2p/buy/:offerId/review', element: L(() => import('@/pages/p2p/BuyReview'), () => import('@/m/p2p/BuyReview')) },
-          { path: '/p2p/orders/:id', element: L(() => import('@/pages/p2p/BuyOrder'), () => import('@/m/p2p/Order')) },
-          { path: '/p2p/offers/new', element: L(() => import('@/pages/p2p/CreateOffer'), () => import('@/m/p2p/CreateOffer')) },
-          { path: '/p2p/offers/new/rates', element: L(() => import('@/pages/p2p/OfferRates'), () => import('@/m/p2p/OfferRates')) },
-          { path: '/p2p/sell/:id', element: L(() => import('@/pages/p2p/SellOrder'), () => import('@/m/p2p/SellOrder')) },
+          { path: '/p2p/buy/:offerId', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/BuyAmount'), () => import('@/m/p2p/BuyAmount'))}</Soon> },
+          { path: '/p2p/buy/:offerId/review', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/BuyReview'), () => import('@/m/p2p/BuyReview'))}</Soon> },
+          { path: '/p2p/orders/:id', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/BuyOrder'), () => import('@/m/p2p/Order'))}</Soon> },
+          { path: '/p2p/offers/new', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/CreateOffer'), () => import('@/m/p2p/CreateOffer'))}</Soon> },
+          { path: '/p2p/offers/new/rates', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/OfferRates'), () => import('@/m/p2p/OfferRates'))}</Soon> },
+          { path: '/p2p/sell/:id', element: <Soon feature="P2P escrow">{L(() => import('@/pages/p2p/SellOrder'), () => import('@/m/p2p/SellOrder'))}</Soon> },
 
-          { path: '/disputes/new/:orderId', element: L(() => import('@/pages/disputes/NewDispute'), () => import('@/m/disputes/NewDispute')) },
-          { path: '/disputes/:id', element: L(() => import('@/pages/disputes/DisputeStatus'), () => import('@/m/disputes/DisputeStatus')) },
+          { path: '/disputes/new/:orderId', element: <Soon feature="P2P escrow">{L(() => import('@/pages/disputes/NewDispute'), () => import('@/m/disputes/NewDispute'))}</Soon> },
+          { path: '/disputes/:id', element: <Soon feature="P2P escrow">{L(() => import('@/pages/disputes/DisputeStatus'), () => import('@/m/disputes/DisputeStatus'))}</Soon> },
 
           { path: '/agents', element: L(() => import('@/pages/agents/Browse'), () => import('@/m/agents/Browse')) },
           { path: '/agents/:id', element: L(() => import('@/pages/agents/AgentProfile'), () => import('@/m/agents/AgentProfile')) },
-          { path: '/agents/:id/fund/:serviceId', element: L(() => import('@/pages/agents/FundWallet'), () => import('@/m/agents/FundWallet')) },
-          { path: '/agents/requests/:reqId', element: L(() => import('@/pages/agents/RequestTracking'), () => import('@/m/agents/RequestTracking')) },
+          { path: '/agents/:id/fund/:serviceId', element: <Soon feature="Agent funding">{L(() => import('@/pages/agents/FundWallet'), () => import('@/m/agents/FundWallet'))}</Soon> },
+          { path: '/agents/requests/:reqId', element: <Soon feature="Agent funding">{L(() => import('@/pages/agents/RequestTracking'), () => import('@/m/agents/RequestTracking'))}</Soon> },
 
           { path: '/fx', element: L(() => import('@/pages/markets/FxMarketplace'), () => import('@/m/markets/FxMarketplace')) },
-          { path: '/fx/trade/:desk', element: L(() => import('@/pages/markets/FxReview'), () => import('@/m/markets/FxReview')) },
-          { path: '/fx/orders/:id', element: L(() => import('@/pages/markets/FxOrder'), () => import('@/m/markets/FxOrder')) },
+          { path: '/fx/trade/:desk', element: <Soon feature="FX exchange">{L(() => import('@/pages/markets/FxReview'), () => import('@/m/markets/FxReview'))}</Soon> },
+          { path: '/fx/orders/:id', element: <Soon feature="FX exchange">{L(() => import('@/pages/markets/FxOrder'), () => import('@/m/markets/FxOrder'))}</Soon> },
           { path: '/merchants', element: L(() => import('@/pages/markets/Merchants'), () => import('@/m/markets/Merchants')) },
           { path: '/crypto', element: L(() => import('@/pages/markets/CryptoMarkets'), () => import('@/m/markets/CryptoMarkets')) },
-          { path: '/crypto/receipt/:id', element: L(() => import('@/pages/markets/CryptoComplete'), () => import('@/m/markets/CryptoComplete')) },
+          { path: '/crypto/receipt/:id', element: <Soon feature="Crypto trading">{L(() => import('@/pages/markets/CryptoComplete'), () => import('@/m/markets/CryptoComplete'))}</Soon> },
           { path: '/crypto/:sym', element: L(() => import('@/pages/markets/CryptoAsset'), () => import('@/m/markets/CryptoAsset')) },
 
           { path: '/communities', element: L(() => import('@/pages/social/Communities'), () => import('@/m/social/Communities')) },

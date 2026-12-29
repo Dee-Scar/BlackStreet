@@ -9,9 +9,15 @@ import { Shine } from '@/components/fx'
 import { SuccessDialog } from '@/components/SuccessDialog'
 import { formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
 import { directory } from '@/data/people'
+import { LIVE } from '@/lib/env'
+import LiveTransfer from '@/components/live/Transfer'
 
 
-export default function Transfer() {
+export default function TransferPage() {
+  return LIVE ? <LiveTransfer desktop /> : <Transfer />
+}
+
+function Transfer() {
   useTitle('Internal transfer', 'Simulated transfer · prototype only')
   const w = useApp((s) => s.wallet)
   const transfer = useApp((s) => s.transfer)

@@ -7,6 +7,8 @@ import { mBtn } from '@/m/p2p/shared'
 import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
 import { AuthScreen, AuthHead, MInput, emailOk } from './shared'
+import { LIVE } from '@/lib/env'
+import { liveSendReset } from '@/lib/authLive'
 
 /** M26.5 — Reset your password */
 export default function Forgot() {
@@ -20,6 +22,7 @@ export default function Forgot() {
     if (!emailOk(email)) return setErr('Enter a valid email address.')
     setErr('')
     setLoading(true)
+    if (LIVE) { const e2 = await liveSendReset(email); setLoading(false); if (e2) return setErr(e2); setSent(true); return }
     await sleep(800)
     sessionStorage.setItem('bs-reset-email', email)
     setLoading(false)
@@ -38,7 +41,7 @@ export default function Forgot() {
         ) : (
           <m.div key="sent" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-5 rounded-[14px] border border-line bg-surface p-4 text-[13.5px] text-ink-2">
             Didn’t get it? Check spam, or <button type="button" className="font-semibold text-gold" onClick={() => setSent(false)}>try another email</button>.
-            <p className="mt-2 text-xs text-ink-3">Prototype: tap “Open reset link” to continue.</p>
+            {!LIVE && <p className="mt-2 text-xs text-ink-3">Prototype: tap “Open reset link” to continue.</p>}
           </m.div>
         )}
       </AnimatePresence>
@@ -48,8 +51,8 @@ export default function Forgot() {
       <div className="h-16" />
       <MBottomAction className="flex-col">
         <div className="flex w-full flex-col gap-2.5 [&>button]:flex-none">
-          <button type="button" onClick={sent ? () => nav('/reset') : send} disabled={loading} className={mBtn.gold}>
-            {loading ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-[18px]" />}{sent ? 'Open reset link' : 'Send reset link'}
+          <button type="button" onClick={sent ? () => nav(LIVE ? '/login' : '/reset') : send} disabled={loading} className={mBtn.gold}>
+            {loading ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-[18px]" />}{sent ? (LIVE ? 'Back to log in' : 'Open reset link') : 'Send reset link'}
           </button>
           <button type="button" onClick={() => nav('/login')} className={mBtn.ghost + ' bg-transparent'}>Back to log in</button>
         </div>

@@ -7,8 +7,14 @@ import { AmountInput, BackLink, Button, Chip, CopyBtn, Notice, OptionCard, Panel
 import { Shine } from '@/components/fx'
 import { SuccessDialog } from '@/components/SuccessDialog'
 import { formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import LiveDeposit from '@/components/live/Deposit'
 
-export default function Deposit() {
+export default function DepositPage() {
+  return LIVE ? <LiveDeposit desktop /> : <Deposit />
+}
+
+function Deposit() {
   useTitle('Deposit funds', 'Simulated deposit · prototype only')
   const deposit = useApp((s) => s.deposit)
   const user = useApp((s) => s.user)

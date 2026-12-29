@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { MBottomAction, MHeader, MLabel } from '@/components/mobile'
 import { mBtn } from '@/m/p2p/shared'
 import { useTitle } from '@/store/shell'
-import { useServices, OTHER, CAT_LABEL, BILL_FEE, lookupName } from '@/store/services'
+import { useServices, OTHER, CAT_LABEL, BILL_FEE, lookupBiller } from '@/store/services'
 import { cn } from '@/lib/utils'
 import { BField, BigAmount, NameMatch, Presets } from './shared'
 import { CATS } from './Hub'
@@ -30,7 +30,7 @@ export default function OtherBill() {
     setHolder('')
     if (acct.replace(/\D/g, '').length < 8) return
     setChecking(true)
-    const t = setTimeout(() => { setHolder(lookupName(acct)); setChecking(false) }, 650)
+    const t = setTimeout(() => { void lookupBiller(k, prov, acct).then((h) => { setHolder(h); setChecking(false) }) }, 600)
     return () => clearTimeout(t)
   }, [acct, prov])
 

@@ -7,6 +7,9 @@ import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
 import { pwRules } from '@/pages/auth/Signup'
 import { AuthScreen, AuthHead, MInput, MCheck, Strength, emailOk } from './shared'
+import { LIVE } from '@/lib/env'
+import { liveSignup } from '@/lib/authLive'
+import { toast } from 'sonner'
 
 /** M26.1 — Create account */
 export default function Signup() {
@@ -24,6 +27,11 @@ export default function Signup() {
     setTouched(true)
     if (!valid) return
     setLoading(true)
+    if (LIVE) {
+      const err = await liveSignup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone, password: f.pw }, nav)
+      if (err) { toast.error('Could not create account', { description: err }); setLoading(false) }
+      return
+    }
     await sleep(700)
     signup({ name: f.name.trim(), email: f.email.trim(), phone: f.phone })
     nav('/verify-email')

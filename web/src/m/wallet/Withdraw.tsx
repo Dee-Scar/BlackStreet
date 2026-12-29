@@ -7,6 +7,8 @@ import { useTitle } from '@/store/shell'
 import { OtpInput } from '@/components/ui'
 import { MAmount, MBottomAction, MHeader, MIconBtn, MLabel, MSheet } from '@/components/mobile'
 import { cn, formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { payoutFee, withPin, liveErr } from '@/lib/liveMoney'
 
 const FEE = 52.5
 
@@ -27,8 +29,9 @@ export default function MWithdraw() {
 
   const bank = banks.find((b) => b.id === bankId)
   const n = parseAmount(amt)
-  const err = n <= 0 ? 'Enter an amount' : n < 1000 ? 'Minimum withdrawal is ₦1,000' : n + FEE > w.available ? 'More than your available balance' : !bank ? 'Add a bank account first' : ''
-  const setPercent = (p: number) => { setPct(p); setAmt(formatInputAmount(String(Math.floor(p === 1 ? w.available - FEE : w.available * p)))) }
+  const fee = LIVE ? payoutFee(n) : FEE
+  const err = n <= 0 ? 'Enter an amount' : n < 1000 ? 'Minimum withdrawal is ₦1,000' : n + fee > w.available ? 'More than your available balance' : !bank ? 'Add a bank account first' : ''
+  const setPercent = (p: number) => { setPct(p); setAmt(formatInputAmount(String(Math.floor(p === 1 ? w.available - fee : w.available * p)))) }
 
   return (
     <div>
@@ -57,9 +60,9 @@ export default function MWithdraw() {
 
       <div className="mt-4 rounded-[16px] border border-line bg-surface px-4">
         {[
-          ['Amount', ngn(n)], ['Transfer fee', ngn(FEE)], ['Arrives in', 'Under 5 minutes'],
+          ['Amount', ngn(n)], ['Transfer fee', ngn(fee)], ['Arrives in', 'Under 5 minutes'],
         ].map(([l, v]) => <div key={l} className="flex justify-between border-b border-line py-3 text-[13px]"><span className="text-ink-3">{l}</span><span className="font-medium num">{v}</span></div>)}
-        <div className="flex justify-between py-3.5"><span className="font-semibold">You receive</span><span className="font-display font-bold text-gold num">{ngn(Math.max(0, n - FEE))}</span></div>
+        <div className="flex justify-between py-3.5"><span className="font-semibold">You receive</span><span className="font-display font-bold text-gold num">{ngn(Math.max(0, n - fee))}</span></div>
       </div>
 
       <MBottomAction>
@@ -85,13 +88,23 @@ export default function MWithdraw() {
         <div className="text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-gold-soft text-gold"><Lock className="size-5" /></span>
           <h3 className="mt-3 font-display text-lg font-bold">Confirm {ngn(n)}</h3>
-          <p className="mt-1 text-[13px] text-ink-2">to {bank?.bank} ••••{bank?.last4}. Enter your 4-digit PIN.</p>
+          <p className="mt-1 text-[13px] text-ink-2">to {bank?.bank} ••••{bank?.last4}. {LIVE && !user.pinSet ? 'Create a 4-digit transaction PIN — you’ll use it for every payment.' : 'Enter your 4-digit PIN.'}</p>
           <div className="mt-5 flex justify-center"><OtpInput length={4} value={pin} onChange={setPin} mask autoFocus /></div>
           <button type="button" disabled={pin.length < 4 || busy}
             onClick={async () => {
-              setBusy(true); await sleep(900)
-              const t = withdraw(n, FEE, `${bank!.bank} ••••${bank!.last4}`)
-              setBusy(false); setConfirm(false); toast.success('Withdrawal on its way', { description: `${ngn(n - FEE)} to ${bank!.bank}` })
+              setBusy(true)
+              if (LIVE) {
+                try {
+                  const { walletApi } = await import('@/lib/api')
+                  const r = await withPin(pin, (p) => walletApi.withdraw({ amount: n, bankId: bank!.id, pin: p }))
+                  setConfirm(false); toast.success('Withdrawal on its way', { description: `${ngn(n)} to ${bank!.bank}` })
+                  nav(`/wallet/history/${r.reference}`)
+                } catch (e) { toast.error('Withdrawal failed', { description: await liveErr(e) }); setPin('') }
+                setBusy(false); return
+              }
+              await sleep(900)
+              const t = withdraw(n, fee, `${bank!.bank} ••••${bank!.last4}`)
+              setBusy(false); setConfirm(false); toast.success('Withdrawal on its way', { description: `${ngn(n - fee)} to ${bank!.bank}` })
               nav(`/wallet/history/${t.id}`)
             }}
             className="mt-6 h-[52px] w-full rounded-[14px] bg-gold font-display font-semibold text-on-gold disabled:opacity-40">{busy ? 'Sending…' : 'Withdraw now'}</button>

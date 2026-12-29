@@ -9,6 +9,8 @@ import { ThemeToggle } from '@/components/theme'
 import { Logo } from '@/components/brand'
 import { Avatar } from '@/components/ui'
 import { useApp, useUnread } from '@/store/app'
+import { useLive } from '@/store/liveState'
+import { LIVE } from '@/lib/env'
 import { useShell } from '@/store/shell'
 import { cn, ago } from '@/lib/utils'
 import { agents } from '@/data/agents'
@@ -16,6 +18,7 @@ import { communities } from '@/data/social'
 import { sellers } from '@/data/p2p'
 import { noteIcon } from '@/pages/notifications/noteIcon'
 import { threads, useChat } from '@/data/messages'
+import { useLiveUnread } from '@/store/liveChat'
 import { useIsMobile } from '@/lib/device'
 
 const MobileShell = lazy(() => import('@/layouts/MobileShell'))
@@ -42,7 +45,8 @@ function Sidebar() {
   const unread = useUnread()
   const user = useApp((s) => s.user)
   const chatRead = useChat((s) => s.read)
-  const msgUnread = threads.reduce((a, t) => a + (chatRead[t.id] ? 0 : t.unread), 0)
+  const demoUnread = threads.reduce((a, t) => a + (chatRead[t.id] ? 0 : t.unread), 0)
+  const msgUnread = LIVE ? useLiveUnread() : demoUnread // eslint-disable-line react-hooks/rules-of-hooks
   const [menu, setMenu] = useState(false)
   const logout = useApp((s) => s.logout)
   const nav = useNavigate()
@@ -316,6 +320,8 @@ export default function AppShell() {
   const location = useLocation()
   const outlet = useOutlet()
   const mobile = useIsMobile()
+  const ready = useLive((s) => s.ready)
+  if (!ready) return mobile ? <MobilePageFallback /> : <PageFallback />
   if (!authed) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   if (mobile) return <Suspense fallback={<MobilePageFallback />}><MobileShell fallback={<MobilePageFallback />} /></Suspense>
   return (

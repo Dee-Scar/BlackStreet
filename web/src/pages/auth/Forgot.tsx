@@ -7,6 +7,8 @@ import { Button, Field, Notice } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { useApp } from '@/store/app'
 import { sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { liveSendReset } from '@/lib/authLive'
 
 export default function Forgot() {
   const [email, setEmail] = useState(useApp.getState().user.email)
@@ -19,6 +21,7 @@ export default function Forgot() {
     e.preventDefault()
     if (!/^\S+@\S+\.\S+$/.test(email)) return setErr('Enter a valid email address.')
     setErr(''); setLoading(true)
+    if (LIVE) { const e2 = await liveSendReset(email); setLoading(false); if (e2) return setErr(e2); setSent(true); return }
     await sleep(800)
     setLoading(false); setSent(true)
     sessionStorage.setItem('bs-reset-email', email)
@@ -37,8 +40,8 @@ export default function Forgot() {
           <m.div key="s" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-[14px] border border-green/50 bg-green/[0.06] p-5">
             <MailCheck className="size-6 text-green" />
             <p className="mt-3 font-display font-semibold">Reset link sent to {email}</p>
-            <p className="mt-1 text-sm text-ink-2">In this prototype, continue straight to setting a new password.</p>
-            <Button className="mt-4" size="sm" icon={ArrowRight} onClick={() => nav('/reset')}>Open reset link</Button>
+            <p className="mt-1 text-sm text-ink-2">{LIVE ? 'Open the link in that email to choose a new password. Check spam if it is not there in a minute.' : 'In this prototype, continue straight to setting a new password.'}</p>
+            <Button className="mt-4" size="sm" icon={ArrowRight} onClick={() => nav(LIVE ? '/login' : '/reset')}>{LIVE ? 'Back to log in' : 'Open reset link'}</Button>
           </m.div>
         )}
       </AnimatePresence>

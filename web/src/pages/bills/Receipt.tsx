@@ -7,6 +7,7 @@ import { useApp } from '@/store/app'
 import { useServices, CAT_LABEL } from '@/store/services'
 import { BackLink, Badge, Button, Row } from '@/components/ui'
 import { copy, downloadText, fmtDate, fmtTime, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 
 /** 14.3 — Bills · Receipt & token, desktop */
 export default function BillReceiptDesktop() {
@@ -44,7 +45,7 @@ export default function BillReceiptDesktop() {
                 <m.span key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + i * 0.08 }}>{g}</m.span>
               ))}</p>
               <div className="mt-4 flex justify-center gap-2.5">
-                {([[Copy, 'Copy token', () => { copy(r.token!.replace(/\s/g, '')); toast.success('Token copied') }], [Share2, 'Share', share], [MessageSquareText, 'Resend SMS', () => toast.success('Token sent by SMS', { description: 'Simulated — no SMS is sent in this prototype.' })], [Printer, 'Print', () => window.print()]] as const).map(([I, l, f]) => (
+                {([[Copy, 'Copy token', () => { copy(r.token!.replace(/\s/g, '')); toast.success('Token copied') }], [Share2, 'Share', share], [MessageSquareText, 'Resend SMS', () => (LIVE ? toast('SMS resend is coming soon', { description: 'Copy or share the token for now.' }) : toast.success('Token sent by SMS', { description: 'Simulated — no SMS is sent in this prototype.' }))], [Printer, 'Print', () => window.print()]] as const).map(([I, l, f]) => (
                   <button key={l} type="button" onClick={f} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink/5 px-4 text-[13px] font-medium text-ink-2 hover:bg-ink/10 hover:text-ink"><I className="size-3.5" />{l}</button>
                 ))}
               </div>
@@ -78,7 +79,7 @@ export default function BillReceiptDesktop() {
               <p className="font-display text-[26px] font-bold num">{ngn(available)}</p>
               <span className="inline-flex items-center gap-1 rounded-full bg-red/12 px-2.5 py-1 text-xs font-semibold text-red"><ArrowDown className="size-3" />−{ngn(total)}</span>
             </div>
-            <p className="mt-1 text-xs text-ink-3">Simulated balance · prototype environment</p>
+            {!LIVE && <p className="mt-1 text-xs text-ink-3">Simulated balance · prototype environment</p>}
           </section>
           <button type="button" onClick={() => nav('/messages?t=support')} className="flex w-full gap-3 rounded-[14px] border border-blue/30 bg-blue/[0.07] p-4 text-left hover:bg-blue/[0.1]">
             <LifeBuoy className="mt-0.5 size-4 shrink-0 text-blue" />

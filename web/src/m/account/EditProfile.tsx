@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui'
 import { MBottomAction, MHeader, MLabel, MSheet } from '@/components/mobile'
 import { cn } from '@/lib/utils'
 import { mBtn } from '@/m/p2p/shared'
+import { LIVE } from '@/lib/env'
 
 export const COUNTRIES = ['Nigeria', 'Ghana', 'Kenya', 'South Africa', 'United Kingdom', 'United States', 'Canada', 'United Arab Emirates']
 export const LANGUAGES = ['English', 'Pidgin', 'Yorùbá', 'Hausa', 'Igbo', 'Français']
@@ -43,9 +44,25 @@ export function useProfileForm() {
   const nameErr = f.name.trim().length < 2 ? 'Enter at least 2 characters' : ''
   const dirty = (Object.keys(init) as (keyof typeof init)[]).some((k) => init[k] !== f[k])
   const ok = !handleErr && !nameErr && f.bio.length <= BIO_MAX
-  const save = () => {
+  const [saving, setSaving] = useState(false)
+  const save = async (): Promise<boolean> => {
     if (!ok) return false
     const name = f.name.trim().replace(/\s+/g, ' ')
+    if (LIVE) {
+      setSaving(true)
+      try {
+        const { accountApi, errMsg } = await import('@/lib/api')
+        if (f.handle !== user.handle && (await accountApi.handleTaken(f.handle))) { setSaving(false); toast.error(`${f.handle} is already taken`); return false }
+        let avatar: string | null | undefined = undefined
+        if (f.avatar !== user.avatar) avatar = f.avatar?.startsWith('data:') ? await accountApi.uploadAvatar(await (await fetch(f.avatar)).blob()) : f.avatar ?? null
+        try {
+          await accountApi.updateProfile({ name, handle: f.handle, bio: f.bio.trim(), country: f.country, language: f.language, tz: f.tz, ...(avatar !== undefined ? { avatar } : {}) })
+        } catch (e) { setSaving(false); toast.error('Could not save profile', { description: errMsg(e) }); return false }
+      } catch (e) { setSaving(false); toast.error('Could not save profile', { description: String((e as Error).message ?? e) }); return false }
+      setSaving(false)
+      toast.success('Profile updated', { description: 'Traders see the change on your offers and posts right away.' })
+      return true
+    }
     setUser({ name, first: name.split(' ')[0], handle: f.handle, bio: f.bio.trim(), country: f.country, language: f.language, tz: f.tz, avatar: f.avatar })
     toast.success('Profile updated', { description: 'Traders see the change on your offers and posts right away.' })
     return true
@@ -59,7 +76,7 @@ export function useProfileForm() {
     }} />
   )
   const onHandle = (v: string) => set({ handle: '@' + v.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '') })
-  return { user, f, set, handleErr, nameErr, dirty, ok, save, input, pick: () => file.current?.click(), onHandle }
+  return { user, f, set, handleErr, nameErr, dirty, ok: ok && !saving, saving, save, input, pick: () => file.current?.click(), onHandle }
 }
 
 function Box({ icon: Icon, active, error, children, right }: { icon: typeof User; active?: boolean; error?: boolean; children: React.ReactNode; right?: React.ReactNode }) {
@@ -76,7 +93,7 @@ export default function MEditProfile() {
   const { user, f, set, handleErr, nameErr, dirty, ok, save, input, pick, onHandle } = useProfileForm()
   const [country, setCountry] = useState(false)
   useTitle('Edit profile')
-  const done = () => { if (save()) nav('/profile') }
+  const done = async () => { if (await save()) nav('/profile') }
 
   return (
     <div>

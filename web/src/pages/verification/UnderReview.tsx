@@ -8,6 +8,7 @@ import { Badge, Button, IconBox, Notice, Panel, Timeline, type TLItem } from '@/
 import { Reveal } from '@/components/fx'
 import { VHeader, Stat } from './shared'
 import { fmtDate, fmtTime } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 
 export const CHECKS = [
   ['Document is genuine', 'Security features and layout match an authentic NIN slip.'],
@@ -25,13 +26,14 @@ export default function UnderReview() {
   const [done, setDone] = useState(0)
 
   useEffect(() => {
-    if (user.kyc === 'approved') { setDone(4); return }
+    if (user.kyc === 'approved') { setDone(4); if (LIVE) setTimeout(() => nav('/verification/approved'), 900); return }
+    if (LIVE) { setDone(2); return }
     const timers = [1200, 2600, 4000, 8500].map((ms, i) => setTimeout(() => setDone(i + 1), Math.max(300, ms - (Date.now() - t0))))
     return () => timers.forEach(clearTimeout)
   }, [t0, user.kyc])
 
   useEffect(() => {
-    if (done === 4 && user.kyc !== 'approved') {
+    if (!LIVE && done === 4 && user.kyc !== 'approved') {
       approve()
       toast.success('Verification approved', { description: 'Tier 2 is active.' })
       setTimeout(() => nav('/verification/approved'), 1200)

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { MBottomAction, MHeader, MLabel, MSheet, MSwitch } from '@/components/mobile'
 import { mBtn } from '@/m/p2p/shared'
 import { useTitle } from '@/store/shell'
-import { useServices, DISCOS, TARIFF, BILL_FEE, lookupName } from '@/store/services'
+import { useServices, DISCOS, TARIFF, BILL_FEE, lookupBiller } from '@/store/services'
 import { BField, BigAmount, NameMatch, Note, PickList, Presets } from './shared'
 
 const fmtMeter = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/^(\d{0,4})(\d{0,4})(\d{0,3}).*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' '))
@@ -28,7 +28,7 @@ export default function Electricity() {
     setHolder('')
     if (meter.replace(/\D/g, '').length < 10) return
     setChecking(true)
-    const t = setTimeout(() => { setHolder(lookupName(meter)); setChecking(false) }, 700)
+    const t = setTimeout(() => { void lookupBiller('electricity', disco.split(' (')[0]!, meter, type).then((h) => { setHolder(h); setChecking(false) }) }, 600)
     return () => clearTimeout(t)
   }, [meter, disco])
 

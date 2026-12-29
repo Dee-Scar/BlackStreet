@@ -9,13 +9,14 @@ import { Avatar } from '@/components/ui'
 import { MHeader, MIconBtn, MSheet, useHasTabBar } from '@/components/mobile'
 import { communityById, rooms } from '@/data/social'
 import { ago, cn, ngn } from '@/lib/utils'
-import { usePosts, type MyPost } from '@/store/posts'
+import { usePosts, useCommunityFeed, type MyPost } from '@/store/posts'
+import { LIVE } from '@/lib/env'
 import { mBtn } from '@/m/p2p/shared'
 import { GroupTile, MJoinSheet } from './shared'
 
 type Tag = 'Signal' | 'Alert' | 'Recap' | 'Pinned'
-type Post = { id: string; author: string; time: string; text: string; likes: number; comments: number; tag?: Tag; image?: string; poll?: string[]; file?: string; link?: string; mine?: boolean }
-const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, time: ago(p.at) === 'just now' ? 'just now' : `${ago(p.at)} ago`, text: p.text, likes: 0, comments: 0, tag: p.pinned ? 'Pinned' : p.kind === 'Signal' || p.kind === 'Alert' || p.kind === 'Recap' ? p.kind : undefined, image: p.image, poll: p.poll, file: p.file, link: p.link, mine: true })
+type Post = { id: string; author: string; avatar?: string; time: string; text: string; likes: number; comments: number; tag?: Tag; image?: string; poll?: string[]; file?: string; fileUrl?: string; link?: string; mine?: boolean }
+const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, avatar: p.authorAvatar, time: ago(p.at) === 'just now' ? 'just now' : `${ago(p.at)} ago`, text: p.text, likes: 0, comments: 0, tag: p.pinned ? 'Pinned' : p.kind === 'Signal' || p.kind === 'Alert' || p.kind === 'Recap' ? p.kind : undefined, image: p.image, poll: p.poll, file: p.file, fileUrl: p.fileUrl, link: p.link, mine: p.mine ?? true })
 const TAG: Record<Tag, { c: string; I: typeof TrendingUp }> = {
   Signal: { c: 'border-gold/40 bg-gold/10 text-gold', I: TrendingUp },
   Alert: { c: 'border-amber/40 bg-amber/10 text-amber', I: TriangleAlert },
@@ -38,9 +39,9 @@ export default function MCommunityHome() {
   const toggleJoin = useApp((s) => s.toggleJoin)
   const tabs = useHasTabBar()
   const [tab, setTab] = useState<'feed' | 'signals' | 'rooms' | 'files'>('feed')
-  const myPosts = usePosts((s) => s.posts)
+  const myPosts = useCommunityFeed(id)
   const hasDraft = usePosts((s) => !!s.drafts[id])
-  const posts = c ? [...myPosts.filter((p) => p.community === id && p.pinned).map(fromMine), ...myPosts.filter((p) => p.community === id && !p.pinned).map(fromMine), ...seed(c.owner)] : []
+  const posts = c ? [...myPosts.filter((p) => p.pinned).map(fromMine), ...myPosts.filter((p) => !p.pinned).map(fromMine), ...(LIVE ? [] : seed(c.owner))] : []
   const [liked, setLiked] = useState<string[]>([])
   const [menu, setMenu] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -86,14 +87,14 @@ export default function MCommunityHome() {
               return (
                 <div key={p.id} className="rounded-[16px] border border-line bg-surface p-4">
                   <div className="flex items-center gap-3">
-                    <Avatar name={p.author} size={36} />
+                    <Avatar name={p.author} src={p.avatar} size={36} />
                     <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold">{p.author}{p.mine && <span className="ml-1.5 text-xs font-medium text-gold">You</span>}</p><p className="text-xs text-ink-3">{p.time}</p></div>
                     {tg && <span className={cn('flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold', tg.c)}><tg.I className="size-3" />{p.tag}</span>}
                   </div>
                   <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{p.text}</p>
                   {p.image && <img src={p.image} alt="" className="mt-3 max-h-64 w-full rounded-[12px] border border-line object-cover" />}
                   {p.poll && <div className="mt-3 space-y-1.5">{p.poll.map((o) => <button key={o} type="button" onClick={() => toast.success('Vote recorded', { description: o })} className="flex h-10 w-full items-center rounded-[10px] border border-line-strong bg-surface-2 px-3.5 text-left text-sm font-medium active:border-gold/60">{o}</button>)}</div>}
-                  {(p.file || p.link) && <div className="mt-3 flex flex-wrap gap-2 text-xs">{p.file && <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5"><Paperclip className="size-3.5 text-gold" />{p.file}</span>}{p.link && <a href={p.link} target="_blank" rel="noreferrer" className="flex max-w-full items-center gap-1.5 truncate rounded-full bg-surface-3 px-3 py-1.5 text-gold"><Link2 className="size-3.5" />{p.link.replace(/^https?:\/\//, '')}</a>}</div>}
+                  {(p.file || p.link) && <div className="mt-3 flex flex-wrap gap-2 text-xs">{p.file && (p.fileUrl ? <a href={p.fileUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5"><Paperclip className="size-3.5 text-gold" />{p.file}</a> : <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1.5"><Paperclip className="size-3.5 text-gold" />{p.file}</span>)}{p.link && <a href={p.link} target="_blank" rel="noreferrer" className="flex max-w-full items-center gap-1.5 truncate rounded-full bg-surface-3 px-3 py-1.5 text-gold"><Link2 className="size-3.5" />{p.link.replace(/^https?:\/\//, '')}</a>}</div>}
                   <div className="mt-3 flex items-center gap-5 text-xs text-ink-3">
                     <button type="button" onClick={() => setLiked((l) => (on ? l.filter((x) => x !== p.id) : [...l, p.id]))} className={cn('flex items-center gap-1.5', on && 'text-red')}><m.span key={String(on)} initial={{ scale: 0.6 }} animate={{ scale: 1 }}><Heart className="size-4" fill={on ? 'currentColor' : 'none'} /></m.span>{p.likes + (on ? 1 : 0)}</button>
                     <span className="flex items-center gap-1.5"><MessageCircle className="size-4" />{p.comments}</span>

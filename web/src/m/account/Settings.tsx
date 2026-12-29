@@ -12,6 +12,10 @@ import { Avatar } from '@/components/ui'
 import { MHeader, MSheet } from '@/components/mobile'
 import { cn, downloadText, ngn } from '@/lib/utils'
 import { mBtn } from '@/m/p2p/shared'
+import { LIVE } from '@/lib/env'
+import { LiveAddBank } from '@/components/live/AddBank'
+import { PinSetup } from '@/components/live/PinSetup'
+import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 /** iOS-style switch (green when on, per M40 designs). */
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -93,10 +97,12 @@ function Security() {
   const setUser = useApp((s) => s.setUser)
   const prefs = useApp((s) => s.prefs)
   const setPref = useApp((s) => s.setPref)
+  const [tfa, setTfa] = useState(false)
+  const [pinOpen, setPinOpen] = useState(false)
   const [sessions, setSessions] = useState([{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
   const items: [typeof ScanFace, string, string, boolean, (v: boolean) => void][] = [
     [ScanFace, 'Face ID unlock', 'Required to open the app', prefs.faceid ?? true, (v) => setPref('faceid', v)],
-    [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => setUser({ twoFA: v })],
+    [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => (LIVE ? (v ? setTfa(true) : void disableTwoFactor()) : setUser({ twoFA: v }))],
     [KeyRound, 'Withdrawal passcode', '6-digit code on payouts', prefs.wd_pin ?? true, (v) => setPref('wd_pin', v)],
     [BellRing, 'Login alerts', 'Email me on new devices', prefs.sec_email ?? true, (v) => setPref('sec_email', v)],
     [Eye, 'Biometric release approval', 'Face ID to release escrow', prefs.bio_release ?? false, (v) => setPref('bio_release', v)],
@@ -114,9 +120,12 @@ function Security() {
       </div>
       <Group>
         {items.map(([I, l, s, v, set], i) => (
-          <Line key={l} i={i}><I className="size-[18px] text-green" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{l}</span><span className="block text-xs text-ink-3">{s}</span></span><Toggle on={v} label={l} onChange={(x) => { set(x); toast(x ? `${l} on` : `${l} off`) }} /></Line>
+          <Line key={l} i={i}><I className="size-[18px] text-green" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{l}</span><span className="block text-xs text-ink-3">{s}</span></span><Toggle on={v} label={l} onChange={(x) => { set(x); if (!(LIVE && I === ShieldCheck)) toast(x ? `${l} on` : `${l} off`) }} /></Line>
         ))}
+        <Line i={items.length}><KeyRound className="size-[18px] text-green" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Transaction PIN</span><span className="block text-xs text-ink-3">{user.pinSet ? 'Set · used for money out' : 'Not set yet'}</span></span><button type="button" onClick={() => setPinOpen(true)} className="text-[13px] font-semibold text-gold">{user.pinSet ? 'Change' : 'Set PIN'}</button></Line>
       </Group>
+      <PinSetup mobile open={pinOpen} onClose={() => setPinOpen(false)} />
+      {LIVE && <TwoFactorSetup mobile open={tfa} onClose={() => setTfa(false)} />}
       <Group title="Active sessions">
         {sessions.map((x, i) => (
           <Line key={x.d} i={i}><x.I className="size-[18px] text-ink-2" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{x.d}</span><span className="block text-xs text-ink-3">{x.s}</span></span>
@@ -194,9 +203,11 @@ function Payments() {
       </Group>
       <button type="button" onClick={() => setOpen(true)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-line-strong text-sm font-semibold text-gold"><Plus className="size-4" />Add bank account</button>
       <MSheet open={open} onClose={() => setOpen(false)} title="Add bank account">
+        {LIVE ? <LiveAddBank onDone={() => setOpen(false)} /> : (<>
         <div className="grid grid-cols-2 gap-2">{['Access Bank', 'GTBank', 'Zenith Bank', 'Kuda', 'Opay', 'UBA'].map((b) => <button key={b} type="button" onClick={() => setBank(b)} className={cn('h-11 rounded-[12px] border text-sm font-medium', bank === b ? 'border-gold bg-gold/10 text-gold' : 'border-line bg-surface-2')}>{b}</button>)}</div>
         <input inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit account number" className="mt-3 h-12 w-full rounded-[12px] border border-line bg-surface-2 px-4 font-mono outline-none focus:border-gold/60" />
         <button type="button" disabled={num.length !== 10} onClick={() => { addBank(bank, num.slice(-4)); setOpen(false); setNum(''); toast.success('Bank account added', { description: `${bank} ••••${num.slice(-4)}` }) }} className={cn(mBtn.gold, 'mt-4 w-full flex-none')}>Add account</button>
+      </>)}
       </MSheet>
     </>
   )

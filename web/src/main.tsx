@@ -6,8 +6,10 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import { fitToScreen } from './lib/fit'
 import App from './App.tsx'
+import { LIVE } from './lib/env'
 
 fitToScreen()
+if (LIVE) void import('./store/live').then((m) => m.startLiveSync())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

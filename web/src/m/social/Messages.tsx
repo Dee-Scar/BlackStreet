@@ -12,6 +12,12 @@ import { agentById, agents } from '@/data/agents'
 import { sellerById, sellers } from '@/data/p2p'
 import { BMark } from '@/components/brand'
 import { cn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { liveAttach, useChatLive, useLiveInbox } from '@/store/liveChat'
+import { LiveNewChat } from '@/components/live/NewChat'
+
+// LIVE is fixed at build time, so swapping the hook never changes hook order
+const useChatSrc = LIVE ? useChatLive : useChat
 
 function adHoc(id: string): Thread | undefined {
   const a = agentById(id)
@@ -27,18 +33,20 @@ type F = 'All' | 'Orders' | 'Agents' | 'Support'
 export default function MMessages() {
   const [sp, setSp] = useSearchParams()
   const t = sp.get('t')
-  const { extra } = useChat()
+  const { extra } = useChatSrc()
+  const liveAll = LIVE ? useLiveInbox(t).all : null // eslint-disable-line react-hooks/rules-of-hooks
   const all = useMemo(() => {
+    if (liveAll) return liveAll
     const ids = Object.keys(extra).filter((k) => !threads.some((x) => x.id === k))
     return [...threads, ...(ids.map(adHoc).filter(Boolean) as Thread[])]
-  }, [extra])
-  const active = t ? all.find((x) => x.id === t) ?? adHoc(t) : undefined
+  }, [extra, liveAll])
+  const active = t ? all.find((x) => x.id === t) ?? (LIVE ? undefined : adHoc(t)) : undefined
   if (active) return <ThreadView t={active} onBack={() => setSp({})} />
   return <Inbox all={all} open={(id) => setSp({ t: id })} />
 }
 
 function Inbox({ all, open }: { all: Thread[]; open: (id: string) => void }) {
-  const { extra, read } = useChat()
+  const { extra, read } = useChatSrc()
   const [f, setF] = useState<F>('All')
   const [q, setQ] = useState('')
   const [compose, setCompose] = useState(false)
@@ -64,7 +72,7 @@ function Inbox({ all, open }: { all: Thread[]; open: (id: string) => void }) {
           return (
             <li key={x.id} className={cn(i > 0 && 'border-t border-line')}>
               <button type="button" onClick={() => open(x.id)} className="flex w-full items-center gap-3 py-3.5 text-left active:bg-surface/50">
-                <Avatar name={x.kind === 'Support' ? 'MOD' : x.name} size={44} />
+                <Avatar name={x.kind === 'Support' ? 'MOD' : x.name} src={x.avatar} size={44} />
                 <span className="min-w-0 flex-1">
                   <span className={cn('block truncate text-[15px]', u ? 'font-bold' : 'font-semibold')}>{x.name}</span>
                   <span className={cn('block truncate text-[13px]', u ? 'text-ink-2' : 'text-ink-3')}>{last(x)}</span>
@@ -80,13 +88,13 @@ function Inbox({ all, open }: { all: Thread[]; open: (id: string) => void }) {
         {list.length === 0 && <p className="py-12 text-center text-sm text-ink-3">No conversations.</p>}
       </ul>
       <MSheet open={compose} onClose={() => setCompose(false)} title="New message">
-        <div className="max-h-[55dvh] space-y-1 overflow-y-auto">
+        {LIVE ? <LiveNewChat onPick={(uid) => { setCompose(false); open(uid) }} /> : <div className="max-h-[55dvh] space-y-1 overflow-y-auto">
           {people.map((p) => (
             <button key={p.id} type="button" onClick={() => { setCompose(false); open(p.id) }} className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2.5 text-left active:bg-surface-2">
               <Avatar name={p.name} size={36} /><span className="flex-1"><span className="block text-sm font-semibold">{p.name}</span><span className="block text-xs text-ink-3">{p.sub}</span></span>
             </button>
           ))}
-        </div>
+        </div>}
       </MSheet>
     </div>
   )
@@ -94,7 +102,7 @@ function Inbox({ all, open }: { all: Thread[]; open: (id: string) => void }) {
 
 function ThreadView({ t, onBack }: { t: Thread; onBack: () => void }) {
   const nav = useNavigate()
-  const { extra, typing, send, open } = useChat()
+  const { extra, typing, send, open } = useChatSrc()
   const [text, setText] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const end = useRef<HTMLDivElement>(null)
@@ -110,8 +118,8 @@ function ThreadView({ t, onBack }: { t: Thread; onBack: () => void }) {
       <header className="sticky top-0 z-30 -mx-5 border-b border-line bg-bg/90 backdrop-blur-xl">
         <div className="flex items-center gap-3 px-5 pt-[max(10px,env(safe-area-inset-top))] pb-2.5">
           <button type="button" aria-label="Back" onClick={onBack} className="-ml-1 grid size-9 place-items-center rounded-full active:bg-surface-2"><ArrowLeft className="size-[22px]" /></button>
-          <Avatar name={t.kind === 'Support' ? 'MOD' : t.name} size={38} />
-          <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-semibold">{t.name}</p><p className={cn('text-xs', t.online ? 'text-green' : 'text-ink-3')}>{isTyping ? 'typing…' : t.online ? 'Online' : 'Last seen recently'}</p></div>
+          <Avatar name={t.kind === 'Support' ? 'MOD' : t.name} src={t.avatar} size={38} />
+          <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-semibold">{t.name}</p><p className={cn('text-xs', t.online ? 'text-green' : 'text-ink-3')}>{isTyping ? 'typing…' : t.online ? 'Online' : LIVE ? t.tag : 'Last seen recently'}</p></div>
           {t.verified && <ShieldCheck className="size-5 text-gold" aria-label="Verified" />}
           <BMark size={26} className="rounded-[7px]" />
         </div>
@@ -132,10 +140,10 @@ function ThreadView({ t, onBack }: { t: Thread; onBack: () => void }) {
             : (
               <m.div key={x.id} initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} className={cn('flex', x.from === 'me' && 'justify-end')}>
                 {x.text.startsWith('📎') ? (
-                  <div className="flex items-center gap-3 rounded-[16px] border border-line bg-surface px-3.5 py-3">
+                  <a href={x.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[16px] border border-line bg-surface px-3.5 py-3">
                     <span className="grid size-9 place-items-center rounded-[9px] bg-green/15 text-green"><FileCheck2 className="size-4" /></span>
                     <div><p className="text-sm font-semibold">{x.text.slice(2).trim()}</p><p className="text-[11px] text-ink-3">Attachment · {x.at}</p></div>
-                  </div>
+                  </a>
                 ) : (
                   <div className={cn('max-w-[80%] rounded-[18px] px-3.5 py-2.5', x.from === 'me' ? 'rounded-br-[6px] bg-gold text-on-gold' : 'rounded-bl-[6px] bg-surface-2')}>
                     <p className="text-[14px] leading-relaxed">{x.text}</p>
@@ -156,7 +164,7 @@ function ThreadView({ t, onBack }: { t: Thread; onBack: () => void }) {
       <div className="sticky bottom-0 -mx-5 bg-bg/95 px-5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur-xl">
         <p className="mb-2.5 flex items-center gap-2 rounded-[12px] border border-line bg-surface px-3 py-2 text-[11px] text-ink-3"><ShieldAlert className="size-3.5 shrink-0" />Keep the trade on BlackStreet. Off-platform deals aren’t protected.</p>
         <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex items-center gap-2.5">
-          <input ref={file} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { send(t.id, `📎 ${f.name}`); toast.success('Attachment sent'); e.target.value = '' } }} />
+          <input ref={file} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { if (LIVE) void liveAttach(t.id, f); else { send(t.id, `📎 ${f.name}`); toast.success('Attachment sent') } e.target.value = '' } }} />
           <button type="button" aria-label="Attach" onClick={() => file.current?.click()} className="grid size-10 shrink-0 place-items-center text-ink-3"><Paperclip className="size-5" /></button>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${t.name}…`} className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm outline-none placeholder:text-ink-3 focus:border-gold/60" />
           <button type="submit" aria-label="Send" disabled={!text.trim()} className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-on-gold transition-opacity disabled:opacity-40"><SendHorizonal className="size-[18px]" /></button>

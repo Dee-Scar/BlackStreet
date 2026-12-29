@@ -7,6 +7,8 @@ import { Button, IconBox, Notice, Panel, Timeline, Verified } from '@/components
 import { Reveal } from '@/components/fx'
 import { VHeader, Stat } from './shared'
 import { CHECKS } from './UnderReview'
+import { useNavigate } from 'react-router-dom'
+import { LIVE } from '@/lib/env'
 
 function Confetti() {
   const bits = Array.from({ length: 28 })
@@ -24,7 +26,8 @@ export default function Approved() {
   useTitle('Verification', 'Tier 2 · Verified')
   const user = useApp((s) => s.user)
   const approve = useApp((s) => s.approveKyc)
-  useEffect(() => { if (user.kyc !== 'approved') approve() }, []) // eslint-disable-line
+  const navTo = useNavigate()
+  useEffect(() => { if (LIVE) { if (user.kyc !== 'approved') navTo('/verification', { replace: true }); return } if (user.kyc !== 'approved') approve() }, []) // eslint-disable-line
 
   return (
     <div>

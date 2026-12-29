@@ -8,6 +8,8 @@ import { Button, Panel, Radio, Modal } from '@/components/ui'
 import { Shine } from '@/components/fx'
 import { VHeader, Tips } from './shared'
 import { cn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { uploadKycDoc } from '@/lib/kycLive'
 
 const docs = [
   { id: 'nin', icon: IdCard, t: 'NIN slip', s: 'Fastest — usually instant' },
@@ -24,12 +26,27 @@ export default function IdDocument() {
   const [qr, setQr] = useState(false)
   const [progress, setProgress] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  const raw = useRef<File | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const next = async () => {
+    if (LIVE && raw.current) {
+      setUploading(true)
+      try {
+        const docPath = await uploadKycDoc(raw.current)
+        const prev = JSON.parse(sessionStorage.getItem('bs-kyc') ?? '{}')
+        sessionStorage.setItem('bs-kyc', JSON.stringify({ ...prev, docPath, docKind: doc }))
+      } catch (e) { setUploading(false); return toast.error('Upload failed', { description: String((e as Error).message ?? e) }) }
+      setUploading(false)
+    }
+    nav('/verification/liveness')
+  }
   const d = docs.find((x) => x.id === doc)!
 
   const take = (f?: File) => {
     if (!f) return
     if (!/image\/(png|jpe?g|webp)/.test(f.type)) return toast.error('Use a JPG or PNG photo')
     if (f.size > 10 * 1024 * 1024) return toast.error('That file is over 10 MB')
+    raw.current = f
     setFile({ name: f.name, url: URL.createObjectURL(f), size: f.size })
     setProgress(0)
     let p = 0
@@ -84,7 +101,7 @@ export default function IdDocument() {
         </div>
         <div className="space-y-4">
           <Panel title="Photo tips"><Tips good={['Lay it flat on a dark surface', 'All four corners inside the frame', 'No glare on the photo or hologram']} bad={['No screenshots or photocopies', 'Nothing covering the document']} /></Panel>
-          <Button block size="lg" icon={ArrowRight} className="group" disabled={!file || progress < 100} onClick={() => nav('/verification/liveness')}>Continue to selfie<Shine /></Button>
+          <Button block size="lg" icon={ArrowRight} className="group" disabled={!file || progress < 100} loading={uploading} onClick={() => void next()}>Continue to selfie<Shine /></Button>
           <button onClick={() => nav('/verification/details')} className="block w-full py-2 text-center text-[15px] text-ink-2 hover:text-ink">Back to details</button>
         </div>
       </div>

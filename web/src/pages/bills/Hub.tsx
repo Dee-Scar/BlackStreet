@@ -10,6 +10,7 @@ import { NumberTicker } from '@/components/fx'
 import { cn, fmtDate, fmtTime, ngn } from '@/lib/utils'
 import type { TxStatus } from '@/store/app'
 import { CATS, catIcon } from '@/m/bills/Hub'
+import { LIVE } from '@/lib/env'
 
 const SUB: Record<BillCat, string> = {
   airtime: 'MTN · Airtel · Glo · 9mobile', data: 'Bundles from ₦100', electricity: '6 discos · prepaid & postpaid', cable: 'DSTV · GOtv · Startimes',
@@ -31,8 +32,8 @@ export default function BillsHubDesktop() {
   const { beneficiaries, receipts, removeBeneficiary, setDraft } = useServices()
   useTitle('Pay bills', 'Airtime, data, power, TV and more — paid from your BlackStreet wallet')
   const rows = [
-    ...receipts.map((r) => ({ id: r.id, cat: r.cat, biller: billTitle(r), account: r.account, at: r.at, amount: r.amount + r.fee, status: 'completed' as TxStatus })),
-    ...PAST.map((p, i) => ({ ...p, id: `past-${i}` })),
+    ...receipts.map((r) => ({ id: r.id, cat: r.cat, biller: billTitle(r), account: r.account, at: r.at, amount: r.amount + r.fee, status: (r.status ?? 'completed') as TxStatus })),
+    ...(LIVE ? [] : PAST.map((p, i) => ({ ...p, id: `past-${i}` }))),
   ].slice(0, 8)
   const payAgain = (b: Beneficiary) => {
     if (b.cat === 'electricity') return nav(`/bills/electricity?meter=${encodeURIComponent(b.account)}&amt=${b.amount}&disco=${encodeURIComponent(b.provider)}`)
@@ -44,7 +45,7 @@ export default function BillsHubDesktop() {
     <div className="split grid grid-cols-[minmax(0,1fr)_380px] gap-6">
       <div className="min-w-0">
         <h2 className="font-display text-[24px] font-bold">What are you paying today?</h2>
-        <p className="mt-1 text-sm text-ink-3">Pick a category, confirm the account, and pay from your naira wallet. Every payment is simulated in this prototype.</p>
+        <p className="mt-1 text-sm text-ink-3">Pick a category, confirm the account, and pay from your naira wallet. {LIVE ? 'Payments go straight to the biller.' : 'Every payment is simulated in this prototype.'}</p>
         <div className="mt-5 grid grid-cols-4 gap-3">
           {CATS.map((c, i) => (
             <m.button key={c.id} type="button" onClick={() => nav(c.to)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
@@ -77,7 +78,7 @@ export default function BillsHubDesktop() {
 
       <div className="space-y-4">
         <section className="card relative overflow-hidden bg-[image:var(--hero-card)] p-5">
-          <div className="flex items-center justify-between"><p className="text-[11px] font-semibold tracking-[0.14em] text-ink-3">PAYING FROM</p><span className="flex items-center gap-1 rounded-full bg-ink/5 px-2.5 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3" />Simulated</span></div>
+          <div className="flex items-center justify-between"><p className="text-[11px] font-semibold tracking-[0.14em] text-ink-3">PAYING FROM</p>{!LIVE && <span className="flex items-center gap-1 rounded-full bg-ink/5 px-2.5 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3" />Simulated</span>}</div>
           <p className="mt-3 text-sm font-medium">NGN wallet</p>
           <p className="mt-1 font-display text-[30px] font-bold num">₦<NumberTicker value={Math.floor(wallet.available)} />.{String(Math.round(wallet.available * 100) % 100).padStart(2, '0')}</p>
           <p className="mt-1 text-xs text-ink-3">Available · {ngn(wallet.reserved, 0)} reserved</p>

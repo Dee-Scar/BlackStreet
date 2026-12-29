@@ -7,6 +7,8 @@ import { useApp } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { MBottomAction, MHeader, MIconBtn, MLabel, MSwitch } from '@/components/mobile'
 import { cn, copy } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import LiveDeposit from '@/components/live/Deposit'
 
 const methods = [
   { id: 'bank', icon: Landmark, t: 'Bank transfer', s: 'Free · arrives in 1–5 min' },
@@ -16,7 +18,11 @@ const methods = [
 
 const ADDRESS = 'TQ7nB4mXr8a1QWzY3vE6uLk9Pd2'
 
-export default function MDeposit() {
+export default function DepositPage() {
+  return LIVE ? <LiveDeposit /> : <MDeposit />
+}
+
+function MDeposit() {
   const nav = useNavigate()
   const user = useApp((s) => s.user)
   const deposit = useApp((s) => s.deposit)
