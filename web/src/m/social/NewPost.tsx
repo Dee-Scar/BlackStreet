@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { m } from 'motion/react'
 import { Award, BarChart3, Check, ChevronDown, Image as ImageIcon, Link2, Lock, MessageSquare, Paperclip, Plus, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { SPARK } from '@/lib/env'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
 import { usePosts, pendingFiles, POST_MAX, type Draft, type PostKind } from '@/store/posts'
@@ -65,7 +66,8 @@ export function useAttach(set: (p: Partial<Draft>) => void) {
       <input ref={file} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { pendingFiles.set(f.name, f); set({ file: f.name }) } }} />
     </>
   )
-  return { inputs, pickImage: () => img.current?.click(), pickFile: () => file.current?.click() }
+  const soon = () => void toast('Photo and file uploads are coming soon', { description: 'Text, links and polls post now.' })
+  return { inputs, pickImage: () => (SPARK ? soon() : img.current?.click()), pickFile: () => (SPARK ? soon() : file.current?.click()) }
 }
 
 export function Attachments({ d, set, className }: { d: Draft; set: (p: Partial<Draft>) => void; className?: string }) {

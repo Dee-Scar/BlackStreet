@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Fingerprint, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useApp } from '@/store/app'
-import { LIVE } from '@/lib/env'
+import { LIVE, SPARK } from '@/lib/env'
+import { SparkNote, SPARK_PAY } from './SparkNote'
 import { MSheet } from '@/components/mobile'
 import { Modal, OtpInput } from '@/components/ui'
 
@@ -47,7 +48,7 @@ export function PinSetup({ open, onClose, mobile }: { open: boolean; onClose: ()
 
   const isCur = step === 'current'
   const v = isCur ? current : pin
-  const body = (
+  const body = SPARK ? <SparkNote title="Transaction PIN" text={SPARK_PAY} onClose={onClose} /> : (
     <div className="text-center">
       <span className="mx-auto grid size-12 place-items-center rounded-full bg-gold-soft text-gold"><Fingerprint className="size-5" /></span>
       <h3 className="mt-3 font-display text-lg font-bold">{isCur ? 'Enter your current PIN' : pinSet ? 'Choose a new PIN' : 'Create your transaction PIN'}</h3>

@@ -6,6 +6,8 @@ import { useApp } from '@/store/app'
 import { MSheet } from '@/components/mobile'
 import { Modal, OtpInput } from '@/components/ui'
 import { copy } from '@/lib/utils'
+import { SPARK } from '@/lib/env'
+import { SparkNote } from './SparkNote'
 
 /**
  * Real TOTP two-factor enrolment (Google Authenticator, Authy, 1Password…).
@@ -21,7 +23,7 @@ export function TwoFactorSetup({ open, onClose, mobile }: { open: boolean; onClo
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!open) return
+    if (!open || SPARK) return
     setSecret(null); setCode(''); setErr(''); setQr('')
     let off = false
     void (async () => {
@@ -50,7 +52,7 @@ export function TwoFactorSetup({ open, onClose, mobile }: { open: boolean; onClo
     setBusy(false)
   }
 
-  const body = (
+  const body = SPARK ? <SparkNote title="Two-factor authentication" text="Authenticator-app sign-in is coming soon. Use a strong, unique password in the meantime." onClose={onClose} /> : (
     <div className="text-center">
       <span className="mx-auto grid size-12 place-items-center rounded-full bg-gold-soft text-gold"><ShieldCheck className="size-5" /></span>
       <h3 className="mt-3 font-display text-lg font-bold">Turn on two-factor</h3>

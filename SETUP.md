@@ -9,6 +9,17 @@ The web app runs in two modes:
 
 In live mode, P2P escrow, FX trades, crypto trading, gift cards, agent funding and paid memberships show **Coming soon**. They need a licensed escrow or custody partner first.
 
+## 0. Free plan first (no card needed)
+
+You can go live on the free **Spark** plan today:
+
+1. In the console, open **Build → Authentication → Get started** and enable **Email/Password** and **Google**.
+2. Open **Build → Firestore Database → Create database** (location `europe-west1` or `eur3`, production mode).
+3. Register a web app and put its config in `web/.env.local` with `VITE_FIREBASE_PLAN=spark`.
+4. Deploy only the database rules: `firebase deploy --only firestore`.
+
+Sign-up, login, profiles, @handles, community posts and real messaging then work. Deposits, transfers, withdrawals, bills, photo uploads, ID checks and 2FA show *Coming soon*. When you move to Blaze, remove `VITE_FIREBASE_PLAN` and follow the steps below. The data carries over.
+
 ## 1. Create the project
 
 1. Go to [console.firebase.google.com](https://console.firebase.google.com) and create a project, for example `blackstreet-prod`.

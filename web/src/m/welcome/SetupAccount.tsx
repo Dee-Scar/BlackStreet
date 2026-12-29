@@ -9,7 +9,7 @@ import { AuthScreen, AuthHead, PinPad } from '@/m/auth/shared'
 import { useApp } from '@/store/app'
 import { cn } from '@/lib/utils'
 import { Progress } from './ChooseFocus'
-import { LIVE } from '@/lib/env'
+import { LIVE, SPARK } from '@/lib/env'
 import { LiveAddBank } from '@/components/live/AddBank'
 
 const BANKS = ['GTBank', 'Access Bank', 'Zenith Bank', 'First Bank', 'Kuda Bank', 'Opay']
@@ -42,6 +42,12 @@ export function Passcode({ onDone }: { onDone: () => void }) {
     const t = setTimeout(() => {
       if (!first) { setFirst(pin); setPinVal(''); return }
       if (pin !== first) { setErr(true); setTimeout(() => { setErr(false); setPinVal(''); setFirst(null) }, 600); toast.error('Passcodes didn’t match', { description: 'Start again.' }); return }
+      if (SPARK) {
+        setPref('faceid', face)
+        toast('Transaction PIN comes with payments', { description: 'We’ll ask you to set it when deposits open.' })
+        onDone()
+        return
+      }
       if (LIVE) {
         void import('@/lib/api').then(async ({ accountApi, errMsg }) => {
           try {

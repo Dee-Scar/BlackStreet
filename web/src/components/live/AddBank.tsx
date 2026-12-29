@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleCheck, Landmark, Loader2, Search, Hash, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
+import { SPARK } from '@/lib/env'
+import { SparkNote, SPARK_PAY } from './SparkNote'
 import { cn } from '@/lib/utils'
 import { liveErr } from '@/lib/liveMoney'
 
@@ -11,7 +13,14 @@ let cache: Bank[] | null = null
  * Live "add bank account": pick a bank, type the 10-digit NUBAN, the account
  * name is resolved by Paystack, and the server saves it as a payout recipient.
  */
-export function LiveAddBank({ onDone, onCancel, className }: { onDone?: (id: string) => void; onCancel?: () => void; className?: string }) {
+type AddBankProps = { onDone?: (id: string) => void; onCancel?: () => void; className?: string }
+
+export function LiveAddBank(p: AddBankProps) {
+  if (SPARK) return <div className={p.className}><SparkNote title="Payout accounts" text={SPARK_PAY} onClose={p.onCancel} /></div>
+  return <AddBankForm {...p} />
+}
+
+function AddBankForm({ onDone, onCancel, className }: AddBankProps) {
   const [banks, setBanks] = useState<Bank[]>(cache ?? [])
   const [bank, setBank] = useState<Bank | null>(null)
   const [q, setQ] = useState('')

@@ -9,15 +9,46 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function userAfter(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)).data; }
+    function reserved(h) { return h in ['admin', 'support', 'blackstreet', 'help', 'security', 'moderator', 'official', 'root']; }
+    // A new or changed @handle must be claimed (handles/{key} -> my uid) in the same write.
+    function ownsHandle(uid, handle) {
+      return handle is string && handle.matches('^@[a-z0-9._]{3,20}$')
+        && getAfter(/databases/$(database)/documents/handles/$(handle.replace('^@', ''))).data.uid == uid;
+    }
+    // Editable profile fields (free plan writes them from the client; on Blaze the callable does).
+    function profileFieldsOk(d) {
+      return (!('name' in d) || (str(d.name, 80) && d.name.size() >= 2))
+        && (!('first' in d) || str(d.first, 80))
+        && (!('bio' in d) || str(d.bio, 200))
+        && (!('country' in d) || str(d.country, 60))
+        && (!('language' in d) || str(d.language, 40))
+        && (!('tz' in d) || str(d.tz, 60));
+    }
 
     // Private account document (email, phone, prefs, tier, kyc state).
     match /users/{uid} {
       allow read: if isMe(uid);
+      // Account creation from the client (free plan). Every sensitive field is pinned:
+      // tier 1, no KYC, no PIN, no 2FA, own email, and the handle claimed in the same write.
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'first', 'handle', 'email', 'phone', 'tier', 'kyc', 'pinSet', 'twoFA', 'focus', 'extras', 'prefs', 'joined', 'following', 'onboarded', 'createdAt'])
+        && request.resource.data.tier == 1
+        && request.resource.data.kyc == 'none'
+        && request.resource.data.pinSet == false
+        && request.resource.data.twoFA == false
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && str(request.resource.data.phone, 24)
+        && profileFieldsOk(request.resource.data)
+        && ownsHandle(uid, request.resource.data.handle);
       allow update: if isMe(uid)
-        && onlyKeys(['prefs', 'joined', 'following', 'focus', 'extras', 'onboarded', 'appearance'])
+        && onlyKeys(['prefs', 'joined', 'following', 'focus', 'extras', 'onboarded', 'appearance', 'name', 'first', 'handle', 'bio', 'country', 'language', 'tz'])
         && (!('joined' in request.resource.data) || request.resource.data.joined.size() <= 200)
-        && (!('following' in request.resource.data) || request.resource.data.following.size() <= 2000);
-      allow create, delete: if false;
+        && (!('following' in request.resource.data) || request.resource.data.following.size() <= 2000)
+        && profileFieldsOk(request.resource.data)
+        && (request.resource.data.handle == resource.data.handle || ownsHandle(uid, request.resource.data.handle));
+      allow delete: if false;
 
       match /txns/{id} {
         allow read: if isMe(uid);
@@ -45,14 +76,36 @@ service cloud.firestore {
       }
     }
 
-    // Public profile card (name, handle, avatar, bio, tier). Written by functions.
+    // Public profile card (name, handle, avatar, bio, tier). It must mirror the private
+    // account doc as it will be after this write, so nobody can show a fake tier or badge.
     match /profiles/{uid} {
       allow read: if signedIn();
-      allow write: if false;
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'first', 'handle', 'tier', 'avatar', 'bio', 'country', 'kyc'])
+        && request.resource.data.name == userAfter(uid).name
+        && request.resource.data.first == userAfter(uid).first
+        && request.resource.data.handle == userAfter(uid).handle
+        && request.resource.data.tier == userAfter(uid).tier
+        && request.resource.data.kyc == userAfter(uid).kyc
+        && request.resource.data.avatar == userAfter(uid).get('avatar', null)
+        && request.resource.data.bio == userAfter(uid).get('bio', null)
+        && request.resource.data.country == userAfter(uid).get('country', null);
+      allow delete: if false;
     }
+    // @handle -> uid. You can only claim the handle your account doc carries after this write,
+    // and only release one it no longer carries.
     match /handles/{handle} {
       allow read: if signedIn();
-      allow write: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && handle.matches('^[a-z0-9._]{3,20}$')
+        && !reserved(handle)
+        && userAfter(request.auth.uid).handle == '@' + handle;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && userAfter(request.auth.uid).handle != '@' + handle;
+      allow update: if false;
     }
 
     match /wallets/{uid} {
@@ -83,18 +136,31 @@ service cloud.firestore {
     // One-to-one conversations. Thread id = the two uids sorted and joined with "_".
     match /threads/{tid} {
       function member() { return signedIn() && request.auth.uid in resource.data.members; }
+      function other() { return resource.data.members[0] == request.auth.uid ? resource.data.members[1] : resource.data.members[0]; }
       allow read: if member();
       allow create: if signedIn()
         && request.resource.data.members is list
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
         && tid == (request.resource.data.members[0] + '_' + request.resource.data.members[1])
-        && request.resource.data.members[0] < request.resource.data.members[1];
-      // Members may only clear their own unread counter.
-      allow update: if member()
-        && onlyKeys(['unread'])
-        && request.resource.data.unread[request.auth.uid] == 0
-        && request.resource.data.unread.diff(resource.data.unread).affectedKeys().hasOnly([request.auth.uid]);
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && request.resource.data.keys().hasOnly(['members', 'unread', 'lastText', 'lastAt', 'createdAt'])
+        && request.resource.data.lastText == ''
+        && request.resource.data.unread[request.resource.data.members[0]] == 0
+        && request.resource.data.unread[request.resource.data.members[1]] == 0;
+      // Members may clear their own unread counter, or (free plan, no trigger) a sender
+      // may update the preview and add exactly one to the other member's counter.
+      allow update: if member() && (
+        (onlyKeys(['unread'])
+          && request.resource.data.unread[request.auth.uid] == 0
+          && request.resource.data.unread.diff(resource.data.unread).affectedKeys().hasOnly([request.auth.uid]))
+        || (onlyKeys(['lastText', 'lastFrom', 'lastAt', 'unread'])
+          && request.resource.data.lastFrom == request.auth.uid
+          && str(request.resource.data.lastText, 140)
+          && request.resource.data.lastAt is number
+          && request.resource.data.unread.diff(resource.data.unread).affectedKeys().hasOnly([other()])
+          && request.resource.data.unread[other()] == resource.data.unread[other()] + 1)
+      );
 
       match /messages/{mid} {
         function threadMember() { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/threads/$(tid)).data.members; }

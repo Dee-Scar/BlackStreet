@@ -9,7 +9,7 @@ import { Avatar } from '@/components/ui'
 import { MBottomAction, MHeader, MLabel, MSheet } from '@/components/mobile'
 import { cn } from '@/lib/utils'
 import { mBtn } from '@/m/p2p/shared'
-import { LIVE } from '@/lib/env'
+import { LIVE, SPARK } from '@/lib/env'
 
 export const COUNTRIES = ['Nigeria', 'Ghana', 'Kenya', 'South Africa', 'United Kingdom', 'United States', 'Canada', 'United Arab Emirates']
 export const LANGUAGES = ['English', 'Pidgin', 'Yorùbá', 'Hausa', 'Igbo', 'Français']
@@ -76,7 +76,7 @@ export function useProfileForm() {
     }} />
   )
   const onHandle = (v: string) => set({ handle: '@' + v.toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9._]/g, '') })
-  return { user, f, set, handleErr, nameErr, dirty, ok: ok && !saving, saving, save, input, pick: () => file.current?.click(), onHandle }
+  return { user, f, set, handleErr, nameErr, dirty, ok: ok && !saving, saving, save, input, pick: () => (SPARK ? void toast('Profile photos are coming soon', { description: 'Your name, @handle and bio save now.' }) : file.current?.click()), onHandle }
 }
 
 function Box({ icon: Icon, active, error, children, right }: { icon: typeof User; active?: boolean; error?: boolean; children: React.ReactNode; right?: React.ReactNode }) {

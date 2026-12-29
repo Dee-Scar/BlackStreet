@@ -4,9 +4,10 @@ import {
   TotpMultiFactorGenerator, TotpSecret, GoogleAuthProvider, signInWithPopup, type MultiFactorResolver, type User as FbUser,
 } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
-import { doc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, getDoc, writeBatch } from 'firebase/firestore'
+import { doc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, getDoc, writeBatch, runTransaction, increment } from 'firebase/firestore'
 import { ref as sref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { auth, db, fns, storage, LIVE } from './firebase'
+import { SPARK } from './env'
 
 /* ───────────────────────── Errors ───────────────────────── */
 
@@ -53,7 +54,7 @@ export const authApi = {
   async signUp(p: { name: string; email: string; phone: string; password: string }) {
     const cred = await createUserWithEmailAndPassword(auth, p.email.trim(), p.password)
     await fbUpdateProfile(cred.user, { displayName: p.name }).catch(() => undefined)
-    await fn<{ name: string; phone: string }, { handle: string }>('createProfile')({ name: p.name, phone: p.phone })
+    await createProfile({ name: p.name, phone: p.phone })
     await sendEmailVerification(cred.user, { url: `${location.origin}/verify-email` }).catch(() => undefined)
     return cred.user
   },
@@ -121,13 +122,81 @@ export const authApi = {
 /** Accounts created before the profile callable existed (or interrupted sign-ups) get one now. */
 async function ensureProfile(u: FbUser) {
   const snap = await getDoc(doc(db, 'users', u.uid))
-  if (!snap.exists()) await fn<{ name: string; phone: string }, unknown>('createProfile')({ name: u.displayName || u.email?.split('@')[0] || 'Trader', phone: '' })
+  if (!snap.exists()) await createProfile({ name: u.displayName || u.email?.split('@')[0] || 'Trader', phone: '' })
+}
+
+/* Free plan (no Cloud Functions): the client writes the account documents itself.
+ * firestore.rules pins every sensitive field (tier 1, kyc none, no PIN, own email,
+ * handle owned in the same write), so this is as safe as the callable. */
+const HANDLE = /^[a-z0-9._]{3,20}$/
+const RESERVED = new Set(['admin', 'support', 'blackstreet', 'help', 'security', 'moderator', 'official', 'root'])
+const bare = (h: string) => h.trim().toLowerCase().replace(/^@/, '')
+const card = (p: Record<string, unknown>) => ({ name: p.name, first: p.first, handle: p.handle, tier: p.tier ?? 1, avatar: p.avatar ?? null, bio: p.bio ?? null, country: p.country ?? null, kyc: p.kyc ?? 'none' })
+
+async function createProfile(p: { name: string; phone: string }) {
+  if (!SPARK) return fn<{ name: string; phone: string }, { handle: string }>('createProfile')(p)
+  const u = auth.currentUser!
+  const name = p.name.trim().slice(0, 80) || 'Trader'
+  const first = name.split(/\s+/)[0] ?? name
+  const seed = bare(first).replace(/[^a-z0-9._]/g, '').slice(0, 16) || 'trader'
+  return runTransaction(db, async (t) => {
+    const me = await t.get(doc(db, 'users', u.uid))
+    if (me.exists()) return { handle: me.get('handle') as string }
+    let handle = seed.length >= 3 ? seed : seed + '000'.slice(seed.length)
+    for (let i = 0; i < 8; i++) {
+      if (!RESERVED.has(handle) && !(await t.get(doc(db, 'handles', handle))).exists()) break
+      handle = seed.slice(0, 14) + Math.floor(Math.random() * 9000 + 1000)
+    }
+    const profile = { name, first, handle: '@' + handle, email: u.email ?? '', phone: p.phone.slice(0, 24), tier: 1, kyc: 'none', pinSet: false, twoFA: false, focus: [], extras: [], prefs: {}, joined: [], following: [], onboarded: false, createdAt: Date.now() }
+    t.set(doc(db, 'users', u.uid), profile)
+    t.set(doc(db, 'profiles', u.uid), card(profile))
+    t.set(doc(db, 'handles', handle), { uid: u.uid })
+    return { handle: '@' + handle }
+  })
+}
+
+type ProfilePatch = { name?: string; handle?: string; bio?: string; country?: string; avatar?: string | null; language?: string; tz?: string }
+async function updateProfileClient(d: ProfilePatch) {
+  const uid = auth.currentUser!.uid
+  const patch: Record<string, unknown> = {}
+  if (d.name !== undefined) {
+    const name = d.name.trim().slice(0, 80)
+    if (name.length < 2) throw new Error('Display name is too short.')
+    patch.name = name; patch.first = name.split(/\s+/)[0]
+  }
+  if (d.bio !== undefined) patch.bio = String(d.bio).slice(0, 200)
+  if (d.country !== undefined) patch.country = String(d.country).slice(0, 60)
+  if (d.language !== undefined) patch.language = String(d.language).slice(0, 40)
+  if (d.tz !== undefined) patch.tz = String(d.tz).slice(0, 60)
+  if (d.avatar !== undefined) throw new Error('Photo uploads are coming soon.')
+  await runTransaction(db, async (t) => {
+    const me = await t.get(doc(db, 'users', uid))
+    if (!me.exists()) throw new Error('Finish creating your account first.')
+    let oldKey: string | null = null
+    if (d.handle !== undefined) {
+      const h = bare(d.handle)
+      if (!HANDLE.test(h)) throw new Error('3–20 characters: lowercase letters, numbers, dots or underscores.')
+      const old = bare(me.get('handle') ?? '')
+      if (h !== old) {
+        const owner = await t.get(doc(db, 'handles', h))
+        if (RESERVED.has(h) || (owner.exists() && owner.get('uid') !== uid)) throw new Error('@' + h + ' is already taken.')
+        t.set(doc(db, 'handles', h), { uid })
+        oldKey = old || null
+        patch.handle = '@' + h
+      }
+    }
+    t.update(doc(db, 'users', uid), patch)
+    t.set(doc(db, 'profiles', uid), card({ ...me.data(), ...patch }))
+    if (oldKey) t.delete(doc(db, 'handles', oldKey))
+  })
+  if (patch.name) await fbUpdateProfile(auth.currentUser!, { displayName: patch.name as string }).catch(() => undefined)
+  return { ok: true as const }
 }
 
 /* ───────────────────────── Account ───────────────────────── */
 
 export const accountApi = {
-  updateProfile: fn<{ name?: string; handle?: string; bio?: string; country?: string; avatar?: string | null; language?: string; tz?: string }, { ok: true }>('updateProfile'),
+  updateProfile: (d: ProfilePatch) => (SPARK ? updateProfileClient(d) : fn<ProfilePatch, { ok: true }>('updateProfile')(d)),
   setPin: fn<{ pin: string; current?: string }, { ok: true }>('setPin'),
   submitKyc: fn<Record<string, string | undefined>, { status: 'approved' | 'review' | 'rejected'; reason?: string; tier?: number }>('submitKyc'),
   /** Whitelisted preference fields on users/{uid}. */
@@ -211,7 +280,18 @@ export const socialApi = {
     if (!snap?.exists()) await setDoc(ref, { members: [me, otherUid].sort(), unread: { [me]: 0, [otherUid]: 0 }, lastText: '', lastAt: Date.now(), createdAt: Date.now() })
     return tid
   },
-  send: (tid: string, text: string, attachment?: { name: string; url: string }) => addDoc(collection(db, 'threads', tid, 'messages'), { from: auth.currentUser!.uid, text, ...(attachment ? { attachment } : {}), at: serverTimestamp() }),
+  async send(tid: string, text: string, attachment?: { name: string; url: string }) {
+    const me = auth.currentUser!.uid
+    if (!SPARK) return addDoc(collection(db, 'threads', tid, 'messages'), { from: me, text, ...(attachment ? { attachment } : {}), at: serverTimestamp() })
+    // Free plan: no onMessage trigger, so the sender bumps the preview and the other side's unread count.
+    const other = tid.split('_').find((x) => x !== me) ?? me
+    const b = writeBatch(db)
+    const ref = doc(collection(db, 'threads', tid, 'messages'))
+    b.set(ref, { from: me, text, at: serverTimestamp() })
+    b.update(doc(db, 'threads', tid), { lastText: text.slice(0, 140), lastFrom: me, lastAt: Date.now(), [`unread.${other}`]: increment(1) })
+    await b.commit()
+    return ref
+  },
   markThreadRead: (tid: string) => updateDoc(doc(db, 'threads', tid), { [`unread.${auth.currentUser!.uid}`]: 0 }).catch(() => undefined),
 }
 

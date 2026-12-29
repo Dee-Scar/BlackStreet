@@ -192,6 +192,8 @@ export function useChatLive() {
 export async function liveAttach(other: string, f: File) {
   if (other === 'support') return liveSend(other, '')
   const { toast } = await import('sonner')
+  const { SPARK } = await import('@/lib/env')
+  if (SPARK) { toast('Attachments are coming soon', { description: 'Text messages send now.' }); return }
   if (f.size > 8 * 1024 * 1024) { toast.error('File too large', { description: 'Attachments can be up to 8 MB.' }); return }
   const { socialApi, accountApi, errMsg } = await fb()
   const id = toast.loading('Uploading ' + f.name + '…')
