@@ -76,11 +76,12 @@ export default function MHome() {
       </m.section>
 
       {/* Quick actions */}
-      <div className="mt-5 grid grid-cols-4">
+      <div className={cn('mt-5 grid', LIVE ? 'grid-cols-5' : 'grid-cols-4')}>
         <MQuickAction icon={ArrowDownToLine} label="Deposit" onClick={() => nav('/wallet/deposit')} />
         <MQuickAction icon={ArrowUpFromLine} label="Withdraw" onClick={() => nav('/wallet/withdraw')} />
         <MQuickAction icon={ArrowLeftRight} label="Transfer" onClick={() => nav('/wallet/transfer')} />
-        {LIVE ? <MQuickAction icon={MessageCircle} label="Messages" onClick={() => nav('/messages')} /> : <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />}
+        <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />
+        {LIVE && <MQuickAction icon={MessageCircle} label="Messages" onClick={() => nav('/messages')} />}
       </div>
 
       {/* Services — bills and gift cards */}
