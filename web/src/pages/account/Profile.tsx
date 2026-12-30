@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
-import { Share2, PenLine, ShieldCheck, Zap, Clock, Award, Star, BadgeCheck, Trophy, Users, Gavel, CalendarDays, Lock, MapPin, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
+import { Share2, PenLine, ShieldCheck, Zap, Clock, Award, Star, BadgeCheck, Trophy, Users, Gavel, CalendarDays, MapPin, ArrowUpRight, ArrowDownLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
@@ -10,7 +10,6 @@ import { DEFAULT_BIO } from '@/m/account/EditProfile'
 import { NumberTicker, Page, Reveal, Stagger, Item, GridBackdrop, Spotlight } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { communities } from '@/data/social'
-import { LIVE } from '@/lib/env'
 import { cn, copy, fmtDate, ngn } from '@/lib/utils'
 
 const ORDER_TONE: Record<string, Tone> = { new: 'amber', reserved: 'amber', paid: 'blue', completed: 'green', cancelled: 'neutral', disputed: 'red', refunded: 'blue' }
@@ -30,7 +29,7 @@ export default function Profile() {
   const myOffers = useApp((s) => s.myOffers)
   const joined = useApp((s) => s.joined)
   const nav = useNavigate()
-  const [tab, setTab] = useState<Tab>(LIVE ? 'communities' : 'trades')
+  const [tab, setTab] = useState<Tab>('trades')
   const bio = user.bio ?? DEFAULT_BIO
   useTitle('Profile', 'How other traders see you')
 
@@ -39,12 +38,7 @@ export default function Profile() {
   const myComms = communities.filter((c) => joined.includes(c.id))
   const sorted = useMemo(() => [...orders].sort((a, b) => b.createdAt - a.createdAt), [orders])
 
-  const stats = LIVE ? [
-    { label: 'Communities joined', value: myComms.length, fmt: (n: number) => String(Math.round(n)), icon: Users },
-    { label: 'Account tier', value: user.tier, fmt: (n: number) => 'Tier ' + Math.round(n), icon: Award },
-    { label: 'Two-factor', value: user.twoFA ? 1 : 0, fmt: (n: number) => (n >= 0.5 ? 'On' : 'Off'), icon: ShieldCheck },
-    { label: 'Transaction PIN', value: user.pinSet ? 1 : 0, fmt: (n: number) => (n >= 0.5 ? 'Set' : 'Not set'), icon: BadgeCheck },
-  ] : [
+  const stats = [
     { label: 'Trades completed', value: trades, fmt: (n: number) => Math.round(n).toLocaleString(), icon: Trophy },
     { label: 'Completion rate', value: 98.4, fmt: (n: number) => n.toFixed(1) + '%', icon: BadgeCheck },
     { label: 'Average release', value: 4, fmt: (n: number) => Math.round(n) + ' min', icon: Zap },
@@ -75,8 +69,8 @@ export default function Profile() {
                 <div className="mt-1 flex items-center gap-4 text-sm text-ink-2">
                   <span className="font-mono">{user.handle}</span>
                   <span className="flex items-center gap-1.5"><MapPin className="size-3.5" />{user.country ?? 'Nigeria'}</span>
-                  {!LIVE && <><span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Joined Mar 2024</span>
-                  <span className="flex items-center gap-1.5"><Clock className="size-3.5" />Usually replies in 2 min</span></>}
+                  <span className="flex items-center gap-1.5"><CalendarDays className="size-3.5" />Joined Mar 2024</span>
+                  <span className="flex items-center gap-1.5"><Clock className="size-3.5" />Usually replies in 2 min</span>
                 </div>
                 <p className="mt-2 max-w-xl text-sm text-ink-2">{bio}</p>
               </div>
@@ -90,7 +84,7 @@ export default function Profile() {
       </Reveal>
 
       {/* Stats */}
-      <Stagger className={cn('mt-6 grid gap-4', LIVE ? 'grid-cols-4' : 'grid-cols-5')}>
+      <Stagger className="mt-6 grid grid-cols-5 gap-4">
         {stats.map((s) => (
           <Item key={s.label}>
             <Spotlight className="card p-5">
@@ -105,7 +99,7 @@ export default function Profile() {
         <Reveal>
           <Panel bodyClass="p-0">
             <div className="px-6 pt-4">
-              <Tabs id="profile-tabs" value={tab} onChange={setTab} tabs={LIVE ? [{ value: 'communities', label: 'Communities' }] : [
+              <Tabs id="profile-tabs" value={tab} onChange={setTab} tabs={[
                 { value: 'trades', label: 'Recent trades' },
                 { value: 'offers', label: `My offers (${myOffers.length})` },
                 { value: 'reviews', label: 'Reviews' },
@@ -177,7 +171,7 @@ export default function Profile() {
                   {myComms.map((c) => (
                     <Link key={c.id} to={`/communities/${c.id}`} className="flex items-center gap-3 rounded-[12px] border border-line bg-surface-2 p-4 transition-colors hover:border-gold/40">
                       <Avatar name={c.name} size={40} />
-                      <span><span className="block font-medium">{c.name}</span><span className="text-xs text-ink-3">{LIVE ? c.category : `${c.members.toLocaleString()} members`}</span></span>
+                      <span><span className="block font-medium">{c.name}</span><span className="text-xs text-ink-3">{c.members.toLocaleString()} members</span></span>
                     </Link>
                   ))}
                 </div>
@@ -192,7 +186,8 @@ export default function Profile() {
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { icon: ShieldCheck, t: 'Identity verified', ok: user.kyc === 'approved' },
-                  ...(LIVE ? [{ icon: Lock, t: 'PIN set', ok: user.pinSet }, { icon: Users, t: 'In a community', ok: myComms.length > 0 }] : [{ icon: Zap, t: 'Fast releaser', ok: true }, { icon: Trophy, t: '100+ trades', ok: true }]),
+                  { icon: Zap, t: 'Fast releaser', ok: true },
+                  { icon: Trophy, t: '100+ trades', ok: true },
                   { icon: BadgeCheck, t: '2FA enabled', ok: user.twoFA },
                 ].map((b) => (
                   <div key={b.t} className={cn('flex items-center gap-2.5 rounded-[12px] border p-3 text-[13px]', b.ok ? 'border-gold/30 bg-gold-soft text-ink' : 'border-line text-ink-3')}>
@@ -203,7 +198,7 @@ export default function Profile() {
               {user.kyc !== 'approved' && <Button variant="outline" block className="mt-4" to="/verification">Verify identity to earn a badge</Button>}
             </Panel>
           </Reveal>
-          {!LIVE && <Reveal delay={0.1}>
+          <Reveal delay={0.1}>
             <Panel title="What traders say">
               <div className="flex items-end gap-3">
                 <span className="font-display text-5xl font-bold">4.96</span>
@@ -224,7 +219,7 @@ export default function Profile() {
                 {['Fast release', 'Clear instructions', 'Polite', 'Reliable'].map((t) => <Badge key={t}>{t}</Badge>)}
               </div>
             </Panel>
-          </Reveal>}
+          </Reveal>
         </div>
       </div>
 

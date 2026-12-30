@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import { ThemeToggle } from '@/components/theme'
-import { ChevronRight, Gift, LifeBuoy, LogOut, Settings, ShieldCheck, Store, TrendingUp, Users, BadgeCheck, MessageCircle } from 'lucide-react'
+import { ChevronRight, Gift, LifeBuoy, LogOut, Settings, ShieldCheck, Store, TrendingUp, Users, BadgeCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
@@ -10,7 +10,6 @@ import { Avatar, Verified } from '@/components/ui'
 import { NumberTicker } from '@/components/fx'
 import { MHeader, MIconBtn, MSheet } from '@/components/mobile'
 import { cn, copy } from '@/lib/utils'
-import { LIVE } from '@/lib/env'
 import { mBtn } from '@/m/p2p/shared'
 
 export default function MProfile() {
@@ -29,10 +28,10 @@ export default function MProfile() {
   const tierLabel = user.kyc === 'review' ? 'Verification in review' : `Tier ${user.tier} verified`
 
   const rows = [
-    ...(LIVE ? [{ I: MessageCircle, l: 'Messages', v: '', to: '/messages' }] : [{ I: Store, l: 'My offers', v: `${myOffers.length} active`, to: '/p2p/orders' },
-    { I: ShieldCheck, l: 'Escrow history', v: `${orders.length} orders`, to: '/wallet/history' }]),
+    { I: Store, l: 'My offers', v: `${myOffers.length} active`, to: '/p2p/orders' },
+    { I: ShieldCheck, l: 'Escrow history', v: `${orders.length} orders`, to: '/wallet/history' },
     { I: Users, l: 'Communities', v: `${joined} joined`, to: '/communities' },
-    ...(LIVE ? [] : [{ I: Gift, l: 'Referrals', v: '₦12,400 earned', tone: 'text-green', on: () => { copy(`https://blackstreet.app/r/${user.handle.slice(1)}`); toast.success('Referral link copied', { description: 'Earn ₦2,000 for every verified friend.' }) } }]),
+    { I: Gift, l: 'Referrals', v: '₦12,400 earned', tone: 'text-green', on: () => { copy(`https://blackstreet.app/r/${user.handle.slice(1)}`); toast.success('Referral link copied', { description: 'Earn ₦2,000 for every verified friend.' }) } },
     { I: LifeBuoy, l: 'Help & support', v: '', to: '/messages?t=support' },
   ]
 
@@ -44,12 +43,12 @@ export default function MProfile() {
           <Avatar name={user.name} src={user.avatar} size={56} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2 font-display text-[19px] font-bold"><span className="truncate">{user.name}</span>{user.tier >= 2 && <Verified compact />}</span>
-            <span className="block truncate text-xs text-ink-3">{user.handle}{LIVE ? '' : ' · member since 2024'}</span>
+            <span className="block truncate text-xs text-ink-3">{user.handle} · member since 2024</span>
             <span className={cn('mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', user.tier >= 2 ? 'border-gold/40 bg-gold/10 text-gold' : 'border-line-strong bg-surface-3 text-ink-2')}><BadgeCheck className="size-3.5" />{tierLabel}</span>
           </span>
         </button>
         <div className="mt-4 grid grid-cols-4 gap-2 border-t border-line pt-4">
-          {(LIVE ? [[String(joined), 'Communities'], [`T${user.tier}`, 'Tier'], [user.twoFA ? 'On' : 'Off', '2FA'], [user.pinSet ? 'Set' : 'None', 'PIN']] : [[<NumberTicker key="t" value={orders.length} />, 'Trades'], [`${completion}%`, 'Completion'], ['4.9', 'Rating'], [String(disputes), 'Disputes']]).map(([v, l], i) => (
+          {[[<NumberTicker key="t" value={orders.length} />, 'Trades'], [`${completion}%`, 'Completion'], ['4.9', 'Rating'], [String(disputes), 'Disputes']].map(([v, l], i) => (
             <div key={i}><p className="font-display text-[17px] font-bold num">{v}</p><p className="mt-0.5 text-[11px] text-ink-3">{l}</p></div>
           ))}
         </div>
