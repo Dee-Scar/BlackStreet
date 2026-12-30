@@ -17,8 +17,8 @@ import { agents } from '@/data/agents'
 import { communities } from '@/data/social'
 import { sellers } from '@/data/p2p'
 import { noteIcon } from '@/pages/notifications/noteIcon'
-import { threads, useChat } from '@/data/messages'
-import { useLiveUnread } from '@/store/liveChat'
+import { useMessageUnread } from '@/store/unread'
+import { CountBadge } from '@/components/CountBadge'
 import { useIsMobile } from '@/lib/device'
 
 const MobileShell = lazy(() => import('@/layouts/MobileShell'))
@@ -44,9 +44,7 @@ function Sidebar() {
   const { pathname } = useLocation()
   const unread = useUnread()
   const user = useApp((s) => s.user)
-  const chatRead = useChat((s) => s.read)
-  const demoUnread = threads.reduce((a, t) => a + (chatRead[t.id] ? 0 : t.unread), 0)
-  const msgUnread = LIVE ? useLiveUnread() : demoUnread // eslint-disable-line react-hooks/rules-of-hooks
+  const msgUnread = useMessageUnread()
   const [menu, setMenu] = useState(false)
   const logout = useApp((s) => s.logout)
   const nav = useNavigate()
@@ -215,6 +213,7 @@ function Topbar() {
   const markRead = useApp((s) => s.markRead)
   const logout = useApp((s) => s.logout)
   const unread = useUnread()
+  const msgUnread = useMessageUnread()
   const [bell, setBell] = useState(false)
   const [menu, setMenu] = useState(false)
   const nav = useNavigate()
@@ -233,7 +232,7 @@ function Topbar() {
       <div className="relative">
         <button onClick={() => setBell((v) => !v)} className="relative grid size-10 place-items-center rounded-[10px] border border-line bg-surface-2/60 text-ink-2 transition-colors hover:text-ink hover:border-line-strong" aria-label="Notifications">
           <Bell className="size-[18px]" />
-          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-gold ring-2 ring-bg"><span className="absolute inset-0 animate-ping rounded-full bg-gold" /></span>}
+          <CountBadge n={unread} />
         </button>
         <AnimatePresence>
           {bell && (
@@ -263,8 +262,9 @@ function Topbar() {
         </AnimatePresence>
       </div>
       <ThemeToggle className="rounded-[10px] border-line bg-surface-2/60 text-ink-2 hover:text-ink hover:border-line-strong" />
-      <Link to="/messages" className="grid size-10 place-items-center rounded-[10px] border border-line bg-surface-2/60 text-ink-2 transition-colors hover:text-ink hover:border-line-strong" aria-label="Messages">
+      <Link to="/messages" className="relative grid size-10 place-items-center rounded-[10px] border border-line bg-surface-2/60 text-ink-2 transition-colors hover:text-ink hover:border-line-strong" aria-label="Messages">
         <MessageSquare className="size-[18px]" />
+        <CountBadge n={msgUnread} />
       </Link>
       <span className="h-7 w-px bg-line" />
       <div className="relative">

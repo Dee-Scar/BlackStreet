@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BMark } from './brand'
+import { CountBadge } from './CountBadge'
 
 /* ------------------------------------------------------------------
    Mobile building blocks (BS.pen M25–M40, 390pt frames)
@@ -51,12 +52,12 @@ export function HeroSketch() {
 }
 
 /** Round 40px header button (bell, filters, history…). */
-export function MIconBtn({ icon: Icon, onClick, label, dot, className }: { icon: LucideIcon; onClick?: () => void; label: string; dot?: boolean; className?: string }) {
+export function MIconBtn({ icon: Icon, onClick, label, dot, count, className }: { icon: LucideIcon; onClick?: () => void; label: string; dot?: boolean; count?: number; className?: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label}
       className={cn('relative grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-surface/80 text-ink active:scale-95 transition-transform', className)}>
       <Icon className="size-[18px]" strokeWidth={1.9} />
-      {dot && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-gold ring-2 ring-bg" />}
+      {count !== undefined ? <CountBadge n={count} /> : dot && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-gold ring-2 ring-bg" />}
     </button>
   )
 }
@@ -124,11 +125,12 @@ export function MSection({ title, action, onAction, children, className }: { tit
 }
 
 /** The square icon tiles used for quick actions (Deposit / Withdraw / Transfer / P2P). */
-export function MQuickAction({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick?: () => void }) {
+export function MQuickAction({ icon: Icon, label, onClick, count }: { icon: LucideIcon; label: string; onClick?: () => void; count?: number }) {
   return (
     <button type="button" onClick={onClick} className="flex flex-col items-center gap-2 active:scale-95 transition-transform">
-      <span className="grid size-[54px] place-items-center rounded-[14px] border border-line-strong bg-surface-2 text-gold">
+      <span className="relative grid size-[54px] place-items-center rounded-[14px] border border-line-strong bg-surface-2 text-gold">
         <Icon className="size-5" strokeWidth={1.9} />
+        {count !== undefined && <CountBadge n={count} />}
       </span>
       <span className="text-xs font-medium text-ink-2">{label}</span>
     </button>

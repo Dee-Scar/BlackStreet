@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
 import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift, Users, Repeat, Bitcoin, MessageCircle } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
+import { useMessageUnread } from '@/store/unread'
 import { useTitle } from '@/store/shell'
 import { StatusBadge, Verified, useCountdown } from '@/components/ui'
 import { HeroSketch, MBrand, MIconBtn, MQuickAction, MRow, MSection } from '@/components/mobile'
@@ -25,6 +26,7 @@ export default function MHome() {
   const orders = useApp((s) => s.orders)
   const txns = useApp((s) => s.txns)
   const unread = useUnread()
+  const msgUnread = useMessageUnread()
   const [usd, setUsd] = useState(false)
   useTitle('Home')
 
@@ -41,7 +43,7 @@ export default function MHome() {
           <MBrand size={34} />
           <div className="flex items-center gap-2.5">
             <MIconBtn icon={Headset} label="Contact support" onClick={() => nav('/messages?t=support')} />
-            <MIconBtn icon={Bell} label="Notifications" dot={unread > 0} onClick={() => nav('/notifications')} />
+            <MIconBtn icon={Bell} label="Notifications" count={unread} onClick={() => nav('/notifications')} />
           </div>
         </div>
       </header>
@@ -84,7 +86,7 @@ export default function MHome() {
         <MQuickAction icon={Users} label="Communities" onClick={() => nav('/communities')} />
         <MQuickAction icon={Repeat} label="FX Exchange" onClick={() => nav('/fx')} />
         <MQuickAction icon={Bitcoin} label="Crypto" onClick={() => nav('/crypto')} />
-        <MQuickAction icon={MessageCircle} label="Messages" onClick={() => nav('/messages')} />
+        <MQuickAction icon={MessageCircle} label="Messages" count={msgUnread} onClick={() => nav('/messages')} />
       </div>
 
       {/* Services — bills and gift cards */}

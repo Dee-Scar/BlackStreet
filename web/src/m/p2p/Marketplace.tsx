@@ -45,7 +45,7 @@ export default function MP2P() {
   return (
     <div>
       <MHeader title="P2P Market" right={<>
-        <MIconBtn icon={Bell} label="Notifications" dot={unread > 0} onClick={() => nav('/notifications')} />
+        <MIconBtn icon={Bell} label="Notifications" count={unread} onClick={() => nav('/notifications')} />
         <MIconBtn icon={SlidersHorizontal} label="Sort" onClick={() => setSheet('sort')} />
       </>} />
 
