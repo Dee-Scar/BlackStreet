@@ -49,7 +49,7 @@
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "**/!(*.@(js|mjs|css|map))",
         "destination": "/index.html"
       }
     ],

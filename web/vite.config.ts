@@ -10,6 +10,8 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    // Keep previous builds' files so tabs opened before a deploy can still load their screens (pruned after 30 days).
+    emptyOutDir: false,
     cssCodeSplit: true,
     rollupOptions: {
       output: {

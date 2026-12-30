@@ -8,15 +8,17 @@ import { useApp } from '@/store/app'
 import { useIsMobile } from '@/lib/device'
 import { DesktopNarrow } from '@/components/mobile'
 import { Soon } from '@/components/LiveGate'
+import RouteError from '@/components/RouteError'
+import { isChunkError, reloadForUpdate } from '@/lib/reload'
 
 const loadFeatures = () => import('@/lib/motion-features').then((r) => r.default)
 
 type Page = () => Promise<{ default: React.ComponentType }>
 
 /** Lazy route element. With a second loader, phones get the dedicated mobile screen and only download that. */
-/** After a new deploy, an open tab may ask for old file names that no longer exist: reload once to get the new version. */
-const fresh = (f: Page): Page => () => f().then((mod) => { sessionStorage.removeItem('bs-reloaded'); return mod }).catch((e) => {
-  if (!sessionStorage.getItem('bs-reloaded')) { sessionStorage.setItem('bs-reloaded', '1'); location.reload(); return new Promise<never>(() => {}) }
+/** After a new deploy, an open tab may ask for old file names: reload to get the new version (RouteError covers the rest). */
+const fresh = (f: Page): Page => () => f().catch((e) => {
+  if (isChunkError(e) && reloadForUpdate()) return new Promise<never>(() => {})
   throw e
 })
 
@@ -102,6 +104,7 @@ function Root() {
 const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: '/', element: L(() => import('@/pages/welcome/Welcome'), () => import('@/m/welcome/Welcome')) },
       { path: '/how-it-works', element: L(() => import('@/pages/welcome/HowItWorks'), () => import('@/m/welcome/HowItWorks')) },
