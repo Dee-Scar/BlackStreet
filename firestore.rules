@@ -58,7 +58,14 @@ service cloud.firestore {
         allow read: if isMe(uid);
         allow update: if isMe(uid) && onlyKeys(['read']) && request.resource.data.read == true;
         allow delete: if isMe(uid);
-        allow create: if false;
+        // Free plan: the one welcome notification, written in the signup transaction (users doc is created by the same write).
+        allow create: if isMe(uid) && id == 'welcome'
+          && !exists(/databases/$(database)/documents/users/$(uid))
+          && existsAfter(/databases/$(database)/documents/users/$(uid))
+          && request.resource.data.keys().hasOnly(['kind', 'title', 'body', 'to', 'at', 'read'])
+          && request.resource.data.kind == 'success' && request.resource.data.read == false
+          && request.resource.data.to == '/communities' && request.resource.data.at is int
+          && str(request.resource.data.title, 80) && str(request.resource.data.body, 300);
       }
       match /banks/{id} {
         allow read, delete: if isMe(uid);

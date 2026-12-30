@@ -141,6 +141,16 @@ const RESERVED = new Set(['admin', 'support', 'blackstreet', 'help', 'security',
 const bare = (h: string) => h.trim().toLowerCase().replace(/^@/, '')
 const card = (p: Record<string, unknown>) => ({ name: p.name, first: p.first, handle: p.handle, tier: p.tier ?? 1, avatar: p.avatar ?? null, bio: p.bio ?? null, country: p.country ?? null, kyc: p.kyc ?? 'none' })
 
+/** The welcome notification every new account gets (free plan: written with the profile; the rules allow only this one, only at signup). */
+export const welcomeNote = (first: string) => ({
+  kind: 'success',
+  title: `Welcome to BlackStreet, ${first} 👋`.slice(0, 80),
+  body: 'Your account is ready. Join a community, follow live crypto prices and message other traders. Payments and P2P escrow are coming soon.',
+  to: '/communities',
+  at: Date.now(),
+  read: false,
+})
+
 async function createProfile(p: { name: string; phone: string }) {
   if (!SPARK) return fn<{ name: string; phone: string }, { handle: string }>('createProfile')(p)
   const u = auth.currentUser!
@@ -159,6 +169,7 @@ async function createProfile(p: { name: string; phone: string }) {
     t.set(doc(db, 'users', u.uid), profile)
     t.set(doc(db, 'profiles', u.uid), card(profile))
     t.set(doc(db, 'handles', handle), { uid: u.uid })
+    t.set(doc(db, 'users', u.uid, 'notifications', 'welcome'), welcomeNote(first))
     return { handle: '@' + handle }
   })
 }
