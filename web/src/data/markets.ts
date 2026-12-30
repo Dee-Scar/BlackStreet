@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { LIVE } from '@/lib/env'
+import { isMobileNow } from '@/lib/device'
+
+/** Real CoinGecko prices on the phone app in live mode; the desktop app keeps the original sample prices. Fixed when the app loads. */
+const REAL = LIVE && isMobileNow()
 
 export type Asset = {
   sym: string; name: string; price: number; change: number; cap: string; vol: string; supply: string; ath: string; range: [number, number]
@@ -16,10 +21,68 @@ export const assets: Asset[] = [
   { sym: 'BNB', name: 'BNB', price: 684.12, change: 0.42, cap: '$98.7B', vol: '$1.8B', supply: '144.3M BNB', ath: '$793.35 · 4 Dec 2024', range: [662, 691], color: '#F3BA2F', rank: 4, history: [672, 680, 668, 676, 690, 681, 684] },
 ]
 export const assetBySym = (s: string) => assets.find((a) => a.sym.toLowerCase() === s.toLowerCase())
-export const NGN_PER_USD = 1612.5
+/** USD → NGN. Sample value in demo mode; in live mode the USDT/NGN market rate from CoinGecko. */
+export let NGN_PER_USD = 1612.5
 
-/** Live-ish price ticker: small random walk around the base price */
+/* ── Live market data (live mode only) ─────────────────────────────────────
+ * Real prices from CoinGecko's free public API (no key, CORS-enabled). The
+ * shared `assets` objects are updated in place so every screen that reads them
+ * shows real numbers; useMarket's `at` changes on each refresh to re-render. */
+const CG_ID: Record<string, string> = { USDT: 'tether', USDC: 'usd-coin', BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana', BNB: 'binancecoin' }
+export const useMarket = create<{ at: number; ok: boolean; error: boolean }>()(() => ({ at: 0, ok: false, error: false }))
+const big = (n: number) => (n >= 1e12 ? `${(n / 1e12).toFixed(2)}T` : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n).toLocaleString()}`)
+const units = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : Math.round(n).toLocaleString())
+let loading: Promise<void> | null = null
+export function loadMarkets(force = false) {
+  if (!REAL) return Promise.resolve()
+  if (loading) return loading
+  if (!force && Date.now() - useMarket.getState().at < 55_000) return Promise.resolve()
+  loading = (async () => {
+    try {
+      const ids = Object.values(CG_ID).join(',')
+      const [list, ngn] = await Promise.all([
+        fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&sparkline=true&price_change_percentage=24h`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+        fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=ngn').then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+      ])
+      if (ngn?.tether?.ngn) NGN_PER_USD = Number(ngn.tether.ngn)
+      for (const a of assets) {
+        const c = (list as { id: string; [k: string]: unknown }[]).find((x) => x.id === CG_ID[a.sym])
+        if (!c) continue
+        const n = (k: string) => Number(c[k] ?? 0)
+        a.price = n('current_price')
+        a.change = n('price_change_percentage_24h')
+        a.cap = big(n('market_cap'))
+        a.vol = big(n('total_volume'))
+        a.supply = `${units(n('circulating_supply'))} ${a.sym}`
+        a.rank = n('market_cap_rank') || a.rank
+        a.range = [n('low_24h') || a.price, n('high_24h') || a.price]
+        const athDate = c.ath_date ? new Date(String(c.ath_date)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+        a.ath = `${n('ath').toLocaleString(undefined, { maximumFractionDigits: 2 })}${athDate ? ' · ' + athDate : ''}`
+        const spark = ((c.sparkline_in_7d as { price?: number[] } | undefined)?.price ?? []).filter(Number.isFinite)
+        if (spark.length > 7) a.history = Array.from({ length: 7 }, (_, i) => spark[Math.round((i / 6) * (spark.length - 1))]!)
+      }
+      useMarket.setState({ at: Date.now(), ok: true, error: false })
+    } catch {
+      useMarket.setState({ error: true })
+    } finally { loading = null }
+  })()
+  return loading
+}
+
+/** Prices for the ticker. Demo: small random walk around the sample prices. Live: real CoinGecko prices, refreshed every minute. */
 export function useLivePrices() {
+  const at = useMarket((s) => s.at)
+  useEffect(() => {
+    if (!REAL) return
+    void loadMarkets()
+    const t = setInterval(() => void loadMarkets(true), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  if (REAL) return { prices: Object.fromEntries(assets.map((a) => [a.sym, a.price])) as Record<string, number>, at: at || Date.now() }
+  return useDemoPrices() // eslint-disable-line react-hooks/rules-of-hooks -- REAL is fixed when the app loads
+}
+
+function useDemoPrices() {
   const [p, setP] = useState(() => Object.fromEntries(assets.map((a) => [a.sym, a.price])) as Record<string, number>)
   const [at, setAt] = useState(Date.now())
   useEffect(() => {
