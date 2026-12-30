@@ -6,7 +6,16 @@ import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import { fitToScreen } from './lib/fit'
 import App from './App.tsx'
+
 import { LIVE } from './lib/env'
+
+// A new deploy replaced the files this tab was using: reload once to pick up the new version.
+window.addEventListener('vite:preloadError', (e) => {
+  if (sessionStorage.getItem('bs-reloaded')) return
+  e.preventDefault()
+  sessionStorage.setItem('bs-reloaded', '1')
+  location.reload()
+})
 
 fitToScreen()
 if (LIVE) void import('./store/live').then((m) => m.startLiveSync())

@@ -8,17 +8,22 @@ import { useApp } from '@/store/app'
 import { useIsMobile } from '@/lib/device'
 import { DesktopNarrow } from '@/components/mobile'
 import { Soon } from '@/components/LiveGate'
-import { LIVE } from '@/lib/env'
 
 const loadFeatures = () => import('@/lib/motion-features').then((r) => r.default)
 
 type Page = () => Promise<{ default: React.ComponentType }>
 
 /** Lazy route element. With a second loader, phones get the dedicated mobile screen and only download that. */
+/** After a new deploy, an open tab may ask for old file names that no longer exist: reload once to get the new version. */
+const fresh = (f: Page): Page => () => f().then((mod) => { sessionStorage.removeItem('bs-reloaded'); return mod }).catch((e) => {
+  if (!sessionStorage.getItem('bs-reloaded')) { sessionStorage.setItem('bs-reloaded', '1'); location.reload(); return new Promise<never>(() => {}) }
+  throw e
+})
+
 const L = (f: Page, mobile?: Page) => {
-  const C = lazy(f)
+  const C = lazy(fresh(f))
   if (!mobile) return <C />
-  const M = lazy(mobile)
+  const M = lazy(fresh(mobile))
   return <Responsive desktop={C} mobile={M} />
 }
 
@@ -126,7 +131,7 @@ const router = createBrowserRouter([
           { path: '/giftcards/sell', element: <Soon feature="Gift cards">{L(() => import('@/pages/giftcards/Sell'), () => import('@/m/giftcards/Sell'))}</Soon> },
           { path: '/giftcards/redeem', element: <Soon feature="Gift cards">{N(() => import('@/m/giftcards/Redeem'))}</Soon> },
           { path: '/giftcards/orders/:id', element: <Soon feature="Gift cards">{L(() => import('@/pages/giftcards/Order'), () => import('@/m/giftcards/Order'))}</Soon> },
-          { path: '/marketplace', element: LIVE ? L(() => import('@/components/live/LiveMarket')) : L(() => import('@/pages/home/Marketplace'), () => import('@/m/home/Marketplace')) },
+          { path: '/marketplace', element: L(() => import('@/pages/home/Marketplace'), () => import('@/m/home/Marketplace')) },
 
           { path: '/verification', element: <Soon server feature="Identity verification">{L(() => import('@/pages/verification/ChooseLevel'), () => import('@/m/verification/ChooseLevel'))}</Soon> },
           { path: '/verification/details', element: <Soon server feature="Identity verification">{L(() => import('@/pages/verification/PersonalDetails'), () => import('@/m/verification/PersonalDetails'))}</Soon> },
