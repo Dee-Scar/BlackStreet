@@ -1,4 +1,3 @@
-import { toast } from 'sonner'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
@@ -10,7 +9,6 @@ import { Shine } from '@/components/fx'
 import { assetBySym, NGN_PER_USD, useCrypto, useLivePrices, type Trade } from '@/data/markets'
 import { cn, formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
 import { CoinIcon } from './CryptoMarkets'
-import { LIVE } from '@/lib/env'
 
 const usd = (n: number, dp = 2) => `$${n.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp })}`
 const ranges = ['24H', '7D', '1M', '1Y', 'All'] as const
@@ -154,7 +152,7 @@ export default function CryptoAsset() {
               </div>
               {tier < 2
                 ? <Button block size="lg" icon={ShieldCheck} className="mt-4" to="/verification">Verify to trade</Button>
-                : <Button block size="lg" iconRight={ArrowRight} disabled={!amt || !!err} className="group mt-4" onClick={() => { if (LIVE) { toast('Crypto trading is coming soon', { description: 'We’re finishing licensing with our custody partner. Prices here are live for reference.' }); return } setConfirm(true) }}>Review {side === 'buy' ? 'purchase' : 'sale'}<Shine /></Button>}
+                : <Button block size="lg" iconRight={ArrowRight} disabled={!amt || !!err} className="group mt-4" onClick={() => setConfirm(true)}>Review {side === 'buy' ? 'purchase' : 'sale'}<Shine /></Button>}
             </div>
           </section>
           <Panel title={`Your ${a.sym}`}>

@@ -15,7 +15,6 @@ window.addEventListener('vite:preloadError', (e) => { if (reloadForUpdate()) e.p
 
 fitToScreen()
 if (LIVE) void import('./store/live').then((m) => m.startLiveSync())
-if (LIVE) void import('./data/markets').then((m) => m.loadMarkets())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

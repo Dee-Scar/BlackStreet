@@ -1,4 +1,3 @@
-import { toast } from 'sonner'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, Check, Loader2, SearchX, Star, TrendingDown, TrendingUp, X } from 'lucide-react'
@@ -9,7 +8,6 @@ import { assetBySym, NGN_PER_USD, useCrypto, useLivePrices, type Trade } from '@
 import { cn, formatInputAmount, mmss, ngn, parseAmount, sleep } from '@/lib/utils'
 import { MDetails, mBtn } from '@/m/p2p/shared'
 import { BarChart, bars } from './shared'
-import { LIVE } from '@/lib/env'
 
 const RANGES = ['1H', '1D', '1W', '1M', '1Y', 'All'] as const
 const NET_FEE_NGN = 1240
@@ -65,7 +63,7 @@ export default function MCryptoAsset() {
   const ngnValue = side === 'buy' ? amt : Math.max(0, amt * rate - NET_FEE_NGN)
   const err = !amt ? 'Enter an amount' : side === 'buy' ? (amt < 5000 ? 'Minimum is ₦5,000' : amt > wallet.available ? 'Not enough naira balance' : '') : amt > held ? `You hold ${held.toFixed(dp)} ${a.sym}` : amt * rate < 5000 ? 'Minimum is ₦5,000' : ''
 
-  const open = (s: 'buy' | 'sell') => { if (LIVE) { toast('Crypto trading is coming soon', { description: 'We’re finishing licensing with our custody partner. Prices here are live for reference.' }); return } setSide(s); setAmount(s === 'buy' ? '1,000,000' : formatInputAmount((held / 2).toFixed(dp))) }
+  const open = (s: 'buy' | 'sell') => { setSide(s); setAmount(s === 'buy' ? '1,000,000' : formatInputAmount((held / 2).toFixed(dp))) }
   const review = () => { setLock({ price, until: Date.now() + LOCK * 1000 }); setLeft(LOCK); setConfirm(true) }
   const execute = async () => {
     if (!side) return
