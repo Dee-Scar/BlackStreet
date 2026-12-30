@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
-import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift } from 'lucide-react'
+import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift, MessageCircle, Users } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { StatusBadge, Verified, useCountdown } from '@/components/ui'
@@ -11,6 +11,7 @@ import { sellerById } from '@/data/p2p'
 import { NGN_PER_USD } from '@/data/markets'
 import { txVisual } from '@/pages/wallet/shared'
 import { cn, fmtTime, mmss, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const MIN = 60_000
@@ -56,7 +57,7 @@ export default function MHome() {
         <div className="relative flex items-center gap-2">
           <span className="whitespace-nowrap text-[13px] text-ink-3">Total balance</span>
           <button type="button" onClick={toggleHide} aria-label={hide ? 'Show balances' : 'Hide balances'} className="text-ink-3">{hide ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
-          <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3 shrink-0" /><span className="truncate">Simulated</span></span>
+          {!LIVE && <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink-3"><FlaskConical className="size-3 shrink-0" /><span className="truncate">Simulated</span></span>}
           <button type="button" onClick={() => setUsd((v) => !v)} className="ml-auto inline-flex items-center gap-1 rounded-full border border-line-strong bg-bg/40 px-3 py-1 text-xs font-semibold">{usd ? 'USD' : 'NGN'}<ChevronDown className="size-3.5 text-ink-3" /></button>
         </div>
         <div className="relative mt-4 flex items-baseline gap-1.5 font-display font-bold">
@@ -69,7 +70,7 @@ export default function MHome() {
           )}
         </div>
         <div className="relative mt-4 flex items-center gap-2.5 text-xs text-ink-3">
-          <span className="inline-flex items-center gap-1 rounded-full bg-green-soft px-2 py-1 font-semibold text-green"><TrendingUp className="size-3.5" />+2.8%</span>
+          {!LIVE && <span className="inline-flex items-center gap-1 rounded-full bg-green-soft px-2 py-1 font-semibold text-green"><TrendingUp className="size-3.5" />+2.8%</span>}
           <span className="truncate">{hide ? '•••• reserved · •••• pending' : `${ngn(w.reserved, 0)} reserved · ${ngn(w.pending, 0)} pending`}</span>
         </div>
       </m.section>
@@ -79,14 +80,14 @@ export default function MHome() {
         <MQuickAction icon={ArrowDownToLine} label="Deposit" onClick={() => nav('/wallet/deposit')} />
         <MQuickAction icon={ArrowUpFromLine} label="Withdraw" onClick={() => nav('/wallet/withdraw')} />
         <MQuickAction icon={ArrowLeftRight} label="Transfer" onClick={() => nav('/wallet/transfer')} />
-        <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />
+        {LIVE ? <MQuickAction icon={MessageCircle} label="Messages" onClick={() => nav('/messages')} /> : <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />}
       </div>
 
       {/* Services — bills and gift cards */}
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         {[
           { icon: Receipt, t: 'Pay bills', s: 'Airtime · power · TV', to: '/bills', tone: 'text-gold bg-gold/12' },
-          { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
+          LIVE ? { icon: Users, t: 'Communities', s: 'Join · post · chat', to: '/communities', tone: 'text-green bg-green/12' } : { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
         ].map((x, i) => (
           <m.button key={x.to} type="button" onClick={() => nav(x.to)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.05 }} whileTap={{ scale: 0.97 }}
             className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3 text-left">
@@ -112,6 +113,12 @@ export default function MHome() {
                 </>} />
             )
           })}
+          {recent.length === 0 && (
+            <div className="rounded-[16px] border border-dashed border-line-strong px-4 py-6 text-center">
+              <p className="text-[14px] font-semibold">No activity yet</p>
+              <p className="mt-1 text-xs text-ink-3">Your deposits, transfers and bills will show up here.</p>
+            </div>
+          )}
         </div>
       </MSection>
     </div>

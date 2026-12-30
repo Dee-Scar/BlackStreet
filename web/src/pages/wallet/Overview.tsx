@@ -9,6 +9,7 @@ import { Reveal, Stagger, Item, Spotlight, Shine } from '@/components/fx'
 import { sellerById } from '@/data/p2p'
 import { Money, txVisual, amountTone } from './shared'
 import { cn, fmtTime, mmss } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 import { PinSetup } from '@/components/live/PinSetup'
 
 export default function Overview() {
@@ -21,7 +22,7 @@ export default function Overview() {
   const nav = useNavigate()
   const [pinOpen, setPinOpen] = useState(false)
   const [cur, setCur] = useState<'NGN' | 'USDT'>('NGN')
-  useTitle('Wallet', hide ? 'Balances hidden · prototype environment' : 'Simulated balances · prototype environment')
+  useTitle('Wallet', LIVE ? (hide ? 'Balances hidden' : 'Your BlackStreet wallet') : hide ? 'Balances hidden · prototype environment' : 'Simulated balances · prototype environment')
 
   const total = w.available + w.reserved + w.pending
   const active = orders.filter((o) => ['new', 'reserved', 'paid'].includes(o.status))
@@ -33,9 +34,9 @@ export default function Overview() {
         <div className="flex gap-4 rounded-[16px] border border-line bg-surface p-5">
           <IconBox icon={TriangleAlert} tone="amber" size={34} />
           <div>
-            <p className="font-display font-semibold">Prototype environment — no real funds move</p>
-            <p className="mt-0.5 text-[13px] text-ink-2">Every balance, deposit, withdrawal and escrow reservation below is simulated. Live custody requires an authorised partner and country-specific regulatory approval.</p>
-            <Link to="/how-it-works#p2p" className="mt-1 inline-block text-[13px] font-semibold text-gold hover:underline">Read the escrow protection policy</Link>
+            <p className="font-display font-semibold">{LIVE ? 'Payments are coming soon' : 'Prototype environment — no real funds move'}</p>
+            <p className="mt-0.5 text-[13px] text-ink-2">{LIVE ? 'Your wallet is ready. Deposits, withdrawals and transfers open once our licensed payment partner is connected.' : 'Every balance, deposit, withdrawal and escrow reservation below is simulated. Live custody requires an authorised partner and country-specific regulatory approval.'}</p>
+            {!LIVE && <Link to="/how-it-works#p2p" className="mt-1 inline-block text-[13px] font-semibold text-gold hover:underline">Read the escrow protection policy</Link>}
           </div>
         </div>
       </Reveal>
@@ -45,7 +46,7 @@ export default function Overview() {
           <div aria-hidden className="pointer-events-none absolute -right-20 -bottom-32 size-96 rounded-full bg-[radial-gradient(closest-side,#d5ad621f,transparent)]" />
           <div className="relative flex items-center justify-between">
             <button onClick={toggleHide} className="flex items-center gap-2 text-sm text-ink-2 hover:text-ink">Total wallet balance {hide ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
-            <Badge icon={FlaskConical}>Simulated prototype funds</Badge>
+            {!LIVE && <Badge icon={FlaskConical}>Simulated prototype funds</Badge>}
           </div>
           <div className="relative mt-4 flex items-center gap-4">
             <m.div key={String(hide) + cur} initial={{ opacity: 0, filter: 'blur(8px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} className="font-display text-[48px] leading-none font-bold tracking-[-0.02em]">
@@ -66,8 +67,8 @@ export default function Overview() {
       <Stagger className="grid grid-cols-3 gap-4">
         {[
           { icon: Wallet, label: 'Available balance', v: w.available, sub: 'Ready for withdrawal, transfer or P2P orders', c: 'bg-green', tc: 'text-green' },
-          { icon: Lock, label: 'Reserved balance', v: w.reserved, sub: `Locked against ${active.filter((o) => o.role === 'buyer').length} active P2P orders`, c: 'bg-gold', tc: 'text-gold' },
-          { icon: Hourglass, label: 'Pending balance', v: w.pending, sub: `${w.pending > 0 ? 1 : 0} withdrawal awaiting settlement`, c: 'bg-amber', tc: 'text-amber' },
+          { icon: Lock, label: 'Reserved balance', v: w.reserved, sub: LIVE ? 'Held for orders in progress' : `Locked against ${active.filter((o) => o.role === 'buyer').length} active P2P orders`, c: 'bg-gold', tc: 'text-gold' },
+          { icon: Hourglass, label: 'Pending balance', v: w.pending, sub: LIVE ? 'Waiting to settle' : `${w.pending > 0 ? 1 : 0} withdrawal awaiting settlement`, c: 'bg-amber', tc: 'text-amber' },
         ].map((b) => (
           <Item key={b.label}>
             <Spotlight className="card relative h-full overflow-hidden p-5">
@@ -82,7 +83,7 @@ export default function Overview() {
 
       <div className="split grid grid-cols-[minmax(0,1fr)_368px] gap-5">
         <div className="space-y-5">
-          <Reveal>
+          {!LIVE && <Reveal>
             <section className="card overflow-hidden">
               <header className="flex items-start justify-between border-b border-line px-5 py-4">
                 <div><h3 className="font-display text-[17px] font-semibold">Active P2P orders</h3><p className="text-[13px] text-ink-3">Funds reserved by the custody partner until each order resolves</p></div>
@@ -108,7 +109,7 @@ export default function Overview() {
                 )
               })}
             </section>
-          </Reveal>
+          </Reveal>}
 
           <Reveal>
             <section className="card overflow-hidden">
@@ -131,7 +132,7 @@ export default function Overview() {
         </div>
 
         <div className="space-y-5">
-          <Reveal>
+          {!LIVE && <Reveal>
             <section className="card overflow-hidden">
               <header className="border-b border-line px-5 py-4"><h3 className="font-display text-[17px] font-semibold">Reserved funds</h3><p className="text-[13px] text-ink-3">Held against open orders</p></header>
               <div className="px-5 py-3">
@@ -146,12 +147,12 @@ export default function Overview() {
                 <p className="mt-2 pb-2 text-xs text-ink-3">Reserved funds cannot be withdrawn or transferred. They release automatically when an order completes or is cancelled.</p>
               </div>
             </section>
-          </Reveal>
+          </Reveal>}
           <Reveal>
             <section className="card overflow-hidden">
               <header className="border-b border-line px-5 py-4"><h3 className="font-display text-[17px] font-semibold">Quick actions</h3></header>
               <div className="p-2">
-                {[[ShieldCheck, 'Start a P2P order', 'Browse verified offers', '/p2p'], [Banknote, 'Deposit funds', 'Simulated bank transfer', '/wallet/deposit'], [Scale, 'Open a dispute', 'On an active order', active[0] ? `/disputes/new/${active[0].id}` : '/p2p/orders'], [KeyRound, 'Wallet security', 'PIN, 2FA and devices', '/settings/security']].map(([I, t, s, to]) => (
+                {(LIVE ? [[Banknote, 'Deposit funds', 'Coming soon', '/wallet/deposit'], [KeyRound, 'Wallet security', 'PIN, 2FA and password', '/settings/security']] : [[ShieldCheck, 'Start a P2P order', 'Browse verified offers', '/p2p'], [Banknote, 'Deposit funds', 'Simulated bank transfer', '/wallet/deposit'], [Scale, 'Open a dispute', 'On an active order', active[0] ? `/disputes/new/${active[0].id}` : '/p2p/orders'], [KeyRound, 'Wallet security', 'PIN, 2FA and devices', '/settings/security']]).map(([I, t, s, to]) => (
                   <button key={t as string} onClick={() => nav(to as string)} className="group flex w-full items-center gap-3 rounded-[10px] px-3 py-3 text-left transition-colors hover:bg-surface-2">
                     <IconBox icon={I as typeof ShieldCheck} size={34} />
                     <div className="flex-1"><p className="text-[15px] font-medium">{t as string}</p><p className="text-xs text-ink-3">{s as string}</p></div>

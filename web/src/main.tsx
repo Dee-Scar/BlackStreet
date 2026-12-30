@@ -10,6 +10,7 @@ import { LIVE } from './lib/env'
 
 fitToScreen()
 if (LIVE) void import('./store/live').then((m) => m.startLiveSync())
+if (LIVE) void import('./data/markets').then((m) => m.loadMarkets())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -139,7 +139,7 @@ function SecurityTab() {
   const setPref = useApp((s) => s.setPref)
   const [pw, setPw] = useState(false)
   const [codes, setCodes] = useState<string[] | null>(null)
-  const [sess, setSess] = useState(sessions)
+  const [sess, setSess] = useState(LIVE ? [{ ...sessions[0]!, device: 'This browser', where: 'Signed in now' , when: 'Active now' }] : sessions)
   const [showSess, setShowSess] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [tfa, setTfa] = useState(false)
@@ -148,7 +148,7 @@ function SecurityTab() {
   const whitelist = !!prefs.sec_whitelist
   const bigConfirm = prefs.sec_large !== false
   const hold = prefs.sec_hold !== false
-  const score = 40 + (user.twoFA ? 20 : 0) + (user.pinSet ? 15 : 0) + (codes ? 10 : 0) + (whitelist ? 10 : 0) + (bigConfirm ? 5 : 0)
+  const score = 40 + (user.twoFA ? 20 : 0) + (user.pinSet ? 15 : 0) + (codes || LIVE ? 10 : 0) + (whitelist ? 10 : 0) + (bigConfirm ? 5 : 0)
   const guard = (fn: () => void) => () => (user.pinSet ? setPending(() => fn) : fn())
 
   return (
@@ -157,10 +157,10 @@ function SecurityTab() {
         <Head title="Security" sub="Protect sign-in and every naira that leaves your wallet." />
         <Reveal>
           <Panel title="Sign-in security" bodyClass="p-0">
-            <SRow icon={KeyRound} title="Password" sub="Last changed 94 days ago" right={<><Badge tone="amber">Change soon</Badge><Button size="sm" variant="secondary" onClick={() => setPw(true)}>Change</Button></>} />
+            <SRow icon={KeyRound} title="Password" sub={LIVE ? 'Used to sign in with your email' : 'Last changed 94 days ago'} right={<>{!LIVE && <Badge tone="amber">Change soon</Badge>}<Button size="sm" variant="secondary" onClick={() => setPw(true)}>Change</Button></>} />
             <SRow icon={Smartphone} tone={user.twoFA ? 'green' : 'amber'} title="Two-factor authentication" sub="Authenticator app · required for withdrawals" right={<><Badge tone={user.twoFA ? 'green' : 'red'}>{user.twoFA ? 'On' : 'Off'}</Badge><Toggle on={user.twoFA} onChange={(v) => { if (LIVE) { if (v) setTfa(true); else void disableTwoFactor(); return } setUser({ twoFA: v }); toast[v ? 'success' : 'warning'](v ? '2FA turned on' : '2FA turned off — your account is less secure') }} label="2FA" /></>} />
-            <SRow icon={ListChecks} tone={codes ? 'green' : 'red'} title="Backup codes" sub="Use these if you lose your phone" right={<><Badge tone={codes ? 'green' : 'red'}>{codes ? 'Saved' : 'Missing'}</Badge><Button size="sm" variant="secondary" onClick={() => setCodes(Array.from({ length: 8 }, () => Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase()))}>{codes ? 'Regenerate' : 'Generate'}</Button></>} />
-            <SRow icon={Monitor} title="Active sessions" sub={`${sess.length} device${sess.length === 1 ? '' : 's'} signed in`} right={<Button size="sm" variant="secondary" onClick={() => setShowSess(true)}>Manage</Button>} />
+            {!LIVE && <SRow icon={ListChecks} tone={codes ? 'green' : 'red'} title="Backup codes" sub="Use these if you lose your phone" right={<><Badge tone={codes ? 'green' : 'red'}>{codes ? 'Saved' : 'Missing'}</Badge><Button size="sm" variant="secondary" onClick={() => setCodes(Array.from({ length: 8 }, () => Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase()))}>{codes ? 'Regenerate' : 'Generate'}</Button></>} />}
+            {!LIVE && <SRow icon={Monitor} title="Active sessions" sub={`${sess.length} device${sess.length === 1 ? '' : 's'} signed in`} right={<Button size="sm" variant="secondary" onClick={() => setShowSess(true)}>Manage</Button>} />}
           </Panel>
         </Reveal>
 
@@ -204,7 +204,7 @@ function SecurityTab() {
             </div>
             <ul className="mt-5 space-y-2.5 text-[13px]">
               {[
-                ['Turn on 2FA', user.twoFA], ['Set a transaction PIN', user.pinSet], ['Save backup codes', !!codes], ['Enable withdrawal whitelist', whitelist],
+                ['Turn on 2FA', user.twoFA], ['Set a transaction PIN', user.pinSet], ...(LIVE ? [] : [['Save backup codes', !!codes]]), ['Enable withdrawal whitelist', whitelist],
               ].map(([t, ok]) => (
                 <li key={t as string} className={cn('flex items-center gap-2', ok ? 'text-ink-3 line-through' : 'text-ink')}><Check className={cn('size-4', ok ? 'text-green' : 'text-line-strong')} />{t}</li>
               ))}
@@ -266,7 +266,15 @@ function PasswordModal({ open, onClose }: { open: boolean; onClose: () => void }
       </div>
       <div className="mt-6 flex justify-end gap-2.5">
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button disabled={!ok} loading={busy} onClick={async () => { setBusy(true); await sleep(900); setBusy(false); onClose(); toast.success('Password changed', { description: 'Other devices were signed out.' }) }}>Update password</Button>
+        <Button disabled={!ok} loading={busy} onClick={async () => {
+          setBusy(true)
+          if (LIVE) {
+            const { authApi, errMsg } = await import('@/lib/api')
+            try { await authApi.changePassword(f.cur, f.next) } catch (e) { setBusy(false); toast.error(errMsg(e)); return }
+            setBusy(false); onClose(); toast.success('Password changed'); return
+          }
+          await sleep(900); setBusy(false); onClose(); toast.success('Password changed', { description: 'Other devices were signed out.' })
+        }}>Update password</Button>
       </div>
     </Modal>
   )
@@ -346,7 +354,7 @@ function AccountTab() {
           error={editing === 'email' && val && !/^\S+@\S+\.\S+$/.test(val) ? 'Enter a valid email' : undefined} />
         <div className="mt-6 flex justify-end gap-2.5">
           <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
-          <Button disabled={!val.trim() || (editing === 'email' && !/^\S+@\S+\.\S+$/.test(val))} onClick={() => { setUser(editing === 'email' ? { email: val.trim() } : { phone: val.trim() }); setEditing(null); toast.success('Updated', { description: 'Confirmation code verified (simulated).' }) }}>Save</Button>
+          <Button disabled={!val.trim() || (editing === 'email' && !/^\S+@\S+\.\S+$/.test(val))} onClick={() => { if (LIVE) { setEditing(null); toast('Changing your ' + (editing === 'email' ? 'email' : 'phone number') + ' is coming soon'); return } setUser(editing === 'email' ? { email: val.trim() } : { phone: val.trim() }); setEditing(null); toast.success('Updated', { description: 'Confirmation code verified (simulated).' }) }}>Save</Button>
         </div>
       </Modal>
 
@@ -498,8 +506,8 @@ function PaymentsTab() {
         </Reveal>
         <Reveal delay={0.05}>
           <Panel title="Mobile wallets" bodyClass="p-0">
-            <SRow icon={Wallet} tone="green" title="Opay wallet" sub={<span className="font-mono">{user.phone}</span>} right={<Badge tone="green">Linked</Badge>} />
-            <SRow icon={Wallet} title="PalmPay" sub="Receive P2P payments to PalmPay" right={<Button size="sm" variant="secondary" onClick={() => toast.success('PalmPay linked (simulated)')}>Link</Button>} />
+            <SRow icon={Wallet} tone="green" title="Opay wallet" sub={LIVE ? 'Receive payments to Opay' : <span className="font-mono">{user.phone}</span>} right={LIVE ? <Badge>Coming soon</Badge> : <Badge tone="green">Linked</Badge>} />
+            <SRow icon={Wallet} title="PalmPay" sub="Receive P2P payments to PalmPay" right={<Button size="sm" variant="secondary" onClick={() => (LIVE ? toast('Mobile wallets are coming soon') : toast.success('PalmPay linked (simulated)'))}>Link</Button>} />
           </Panel>
         </Reveal>
         <Reveal delay={0.1}>
@@ -678,7 +686,6 @@ function LimitsTab() {
 
 function AppearanceTab() {
   const theme = useApp((s) => s.theme)
-  const density = useApp((s) => s.density)
   const reduce = useApp((s) => s.reduceMotion)
   const accent = useApp((s) => s.accent)
   const hide = useApp((s) => s.hideBalances)
@@ -734,7 +741,6 @@ function AppearanceTab() {
         </Reveal>
         <Reveal delay={0.1}>
           <Panel title="Display" bodyClass="p-0">
-            <SRow icon={ListChecks} title="Compact density" sub="Fit more rows on screen" right={<Toggle on={density === 'compact'} onChange={(v) => setAppearance({ density: v ? 'compact' : 'comfortable' })} label="Compact density" />} />
             <SRow icon={Eye} title="Hide balances" sub="Mask amounts until you tap them" right={<Toggle on={hide} onChange={toggleHide} label="Hide balances" />} />
             <SRow icon={Monitor} title="Reduce motion" sub="Turn off smooth scrolling and most animations" right={<Toggle on={reduce} onChange={(v) => setAppearance({ reduceMotion: v })} label="Reduce motion" />} />
           </Panel>

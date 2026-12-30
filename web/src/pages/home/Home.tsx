@@ -1,14 +1,16 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeftRight, Bitcoin, Handshake, TrendingUp, Clock, Users, Zap, Store, Star, CheckCircle2, Lock, Globe, Radio, Video, Mic, ChevronRight, MessageSquare, Receipt, Gift } from 'lucide-react'
+import { ArrowLeftRight, Bitcoin, Handshake, TrendingUp, Clock, Users, Zap, Store, Star, CheckCircle2, Lock, Globe, Radio, Video, Mic, ChevronRight, MessageSquare, Receipt, Gift, Wallet, Bell, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
-import { useApp } from '@/store/app'
+import { useApp, useUnread } from '@/store/app'
 import { Avatar, Badge, Button, IconBox, LinkMore, SectionHead, StatusBadge, Tag, Verified } from '@/components/ui'
 import { NumberTicker, Spotlight, Stagger, Item, Reveal, Shine, LiveDot } from '@/components/fx'
 import { agents } from '@/data/agents'
 import { communities, scheduled } from '@/data/social'
 import { noteIcon } from '@/pages/notifications/noteIcon'
 import { ago, cn, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
+import { useLiveUnread } from '@/store/liveChat'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -25,20 +27,34 @@ export default function Home() {
   const markRead = useApp((s) => s.markRead)
   const nav = useNavigate()
   useTitle('Home', `Welcome back, ${user.first}`)
+  const wallet = useApp((s) => s.wallet)
+  const unreadNotes = useUnread()
+  const unreadMsgs = LIVE ? useLiveUnread() : 0 // eslint-disable-line react-hooks/rules-of-hooks -- LIVE is fixed at build time
 
   const active = orders.filter((o) => ['new', 'reserved', 'paid'].includes(o.status)).length + 4
-  const metrics = [
+  // Live mode: only the signed-in user's real numbers
+  const liveMetrics = [
+    { label: 'Wallet balance', value: wallet.available + wallet.reserved + wallet.pending, fmt: (n: number) => ngn(n, 0), icon: Wallet, delta: 'Deposits', tail: 'open soon', tone: 'text-gold' },
+    { label: 'Communities joined', value: joined.length, fmt: (n: number) => Math.round(n).toString(), icon: Users, delta: joined.length ? 'Active' : 'Join one', tail: joined.length ? 'member' : 'to get started', tone: 'text-green' },
+    { label: 'Unread messages', value: unreadMsgs, fmt: (n: number) => Math.round(n).toString(), icon: MessageSquare, delta: unreadMsgs ? 'New' : 'All', tail: unreadMsgs ? 'in your inbox' : 'caught up', tone: 'text-gold' },
+    { label: 'Notifications', value: unreadNotes, fmt: (n: number) => Math.round(n).toString(), icon: Bell, delta: unreadNotes ? 'Unread' : 'None', tail: unreadNotes ? 'waiting' : 'new', tone: 'text-gold' },
+  ]
+  const demoMetrics = [
     { label: 'Marketplace volume', value: 48.2, fmt: (n: number) => `₦${n.toFixed(1)}M`, icon: TrendingUp, delta: '+12.4%', tail: 'vs last month', tone: 'text-green' },
     { label: 'Active requests', value: active, fmt: (n: number) => Math.round(n).toString(), icon: Clock, delta: `${Math.max(1, active - 4)} pending`, tail: 'awaiting response', tone: 'text-gold' },
     { label: 'Communities joined', value: joined.length + 11, fmt: (n: number) => Math.round(n).toString(), icon: Users, delta: '2 new', tail: 'this week', tone: 'text-gold' },
     { label: 'Avg. settlement', value: 14, fmt: (n: number) => `~${Math.round(n)} min`, icon: Zap, delta: '-22%', tail: 'faster than Q3', tone: 'text-green' },
   ]
+  const metrics = LIVE ? liveMetrics : demoMetrics
   const markets = [
-    { icon: ArrowLeftRight, t: 'FX Exchange', s: '34 live offers', to: '/fx', tone: 'neutral' as const },
-    { icon: Bitcoin, t: 'Crypto', s: '18 assets', to: '/crypto', tone: 'gold' as const },
-    { icon: Handshake, t: 'Payment Agents', s: '126 verified', to: '/agents', tone: 'green' as const },
-    { icon: Store, t: 'Merchants', s: 'Verified FX desks', to: '/merchants', tone: 'blue' as const },
+    { icon: ArrowLeftRight, t: 'FX Exchange', s: LIVE ? 'Coming soon' : '34 live offers', to: '/fx', tone: 'neutral' as const },
+    { icon: Bitcoin, t: 'Crypto', s: LIVE ? 'Live prices' : '18 assets', to: LIVE ? '/marketplace' : '/crypto', tone: 'gold' as const },
+    { icon: Handshake, t: 'Payment Agents', s: LIVE ? 'Coming soon' : '126 verified', to: '/agents', tone: 'green' as const },
+    { icon: Store, t: 'Merchants', s: LIVE ? 'Coming soon' : 'Verified FX desks', to: '/merchants', tone: 'blue' as const },
   ]
+  const heroActions = LIVE
+    ? [{ i: Users, t: 'Communities', to: '/communities' }, { i: MessageSquare, t: 'Messages', to: '/messages' }, { i: Bitcoin, t: 'Crypto prices', to: '/marketplace' }, { i: UserRound, t: 'Profile', to: '/profile' }]
+    : [{ i: ArrowLeftRight, t: 'Exchange FX', to: '/fx' }, { i: Bitcoin, t: 'Buy crypto', to: '/crypto' }, { i: Receipt, t: 'Pay bills', to: '/bills' }, { i: Gift, t: 'Gift cards', to: '/giftcards' }]
   const covers: Record<string, string> = { 'lagos-fx': '/img/c2.webp', 'afro-crypto': '/img/c3.webp', 'importers-guild': '/img/c4.webp' }
   const trending = communities.filter((c) => covers[c.id])
 
@@ -52,10 +68,10 @@ export default function Home() {
             <div className="flex-1">
               <Badge tone="gold" className="tracking-[0.14em] text-[10px] uppercase">{user.tier >= 2 ? 'Verified account' : `Tier ${user.tier} account`} · Nigeria</Badge>
               <h2 className="mt-3 font-display text-[34px] font-bold tracking-[-0.02em]">{greeting()}, {user.first}</h2>
-              <p className="mt-2 text-[15px] text-ink-2">Rates moved in your favour overnight. USD/NGN is up 1.2% across verified merchants.</p>
+              <p className="mt-2 text-[15px] text-ink-2">{LIVE ? 'Join a community, follow the market and message other members by their @handle. Payments open soon.' : 'Rates moved in your favour overnight. USD/NGN is up 1.2% across verified merchants.'}</p>
             </div>
             <div className="flex shrink-0 gap-2">
-              {[{ i: ArrowLeftRight, t: 'Exchange FX', to: '/fx' }, { i: Bitcoin, t: 'Buy crypto', to: '/crypto' }, { i: Receipt, t: 'Pay bills', to: '/bills' }, { i: Gift, t: 'Gift cards', to: '/giftcards' }].map((a) => (
+              {heroActions.map((a) => (
                 <Link key={a.t} to={a.to} className="group flex h-[64px] w-[92px] flex-col items-center justify-center gap-1.5 rounded-[11px] border border-line-strong bg-surface/70 text-[12px] font-semibold transition-all hover:-translate-y-0.5 hover:border-gold/60 hover:bg-gold/[0.06]">
                   <a.i className="size-[18px] text-gold transition-transform group-hover:scale-110" />{a.t}
                 </Link>
@@ -71,7 +87,7 @@ export default function Home() {
             <Spotlight className="card h-full p-5">
               <div className="flex items-center justify-between text-sm text-ink-2">{mt.label}<IconBox icon={mt.icon} size={30} /></div>
               <NumberTicker value={mt.value} format={mt.fmt} className="mt-4 block font-display text-[32px] font-bold" />
-              <p className="mt-2 text-xs text-ink-3"><span className={cn('font-semibold', mt.tone)}>↗ {mt.delta}</span>&nbsp; {mt.tail}</p>
+              <p className="mt-2 text-xs text-ink-3"><span className={cn('font-semibold', mt.tone)}>{LIVE ? '' : '↗ '}{mt.delta}</span>&nbsp; {mt.tail}</p>
             </Spotlight>
           </Item>
         ))}
@@ -95,7 +111,7 @@ export default function Home() {
           </Stagger>
         </section>
 
-        <section>
+        {!LIVE && <section>
           <SectionHead title="Recommended agents" sub="Verified agents operating in Nigeria" action={<LinkMore to="/agents">View all</LinkMore>} />
           <Stagger className="grid grid-cols-3 gap-3">
             {agents.slice(0, 3).map((a, i) => (
@@ -121,10 +137,10 @@ export default function Home() {
               </Item>
             ))}
           </Stagger>
-        </section>
+        </section>}
 
         <section>
-          <SectionHead title="Trending communities" sub="Where traders and importers compare notes" action={<LinkMore to="/communities">Discover</LinkMore>} />
+          <SectionHead title={LIVE ? 'Communities' : 'Trending communities'} sub="Where traders and importers compare notes" action={<LinkMore to="/communities">Discover</LinkMore>} />
           <Stagger className="grid grid-cols-3 gap-3">
             {trending.map((c) => {
               const isIn = joined.includes(c.id)
@@ -139,7 +155,7 @@ export default function Home() {
                         <Link to={`/communities/${c.id}`} className="font-display text-[17px] font-semibold hover:text-gold">{c.name}</Link>
                         {c.private ? <Lock className="size-4 text-gold" /> : <Globe className="size-4 text-gold" />}
                       </div>
-                      <p className="mt-1 text-xs text-ink-3">{c.category} · {c.members.toLocaleString()} members · {c.online} online</p>
+                      <p className="mt-1 text-xs text-ink-3">{LIVE ? c.category : `${c.category} · ${c.members.toLocaleString()} members · ${c.online} online`}</p>
                       <p className="mt-3 line-clamp-3 text-sm text-ink-2">{c.desc}</p>
                       <div className="mt-4 flex items-center justify-between border-t border-line pt-3.5">
                         <p className="text-sm">{c.price ? <><span className="font-display font-bold text-gold">{ngn(c.price, 0)}</span> <span className="text-xs text-ink-3">/month</span></> : <><span className="font-display font-bold text-green">Free</span> <span className="text-xs text-ink-3">to join</span></>}</p>
@@ -156,7 +172,7 @@ export default function Home() {
 
       {/* Right column */}
       <div className="space-y-6">
-        <Reveal>
+        {!LIVE && <Reveal>
           <section className="card overflow-hidden">
             <header className="flex items-center justify-between border-b border-line px-4 py-3.5"><h3 className="font-display font-semibold">Upcoming live sessions</h3><LinkMore to="/live">All</LinkMore></header>
             <div className="space-y-2 p-3">
@@ -172,7 +188,7 @@ export default function Home() {
               ))}
             </div>
           </section>
-        </Reveal>
+        </Reveal>}
 
         <Reveal delay={0.05}>
           <section className="card overflow-hidden">
@@ -188,6 +204,7 @@ export default function Home() {
                   </button>
                 )
               })}
+              {notes.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No notifications yet.</p>}
             </div>
           </section>
         </Reveal>
@@ -210,6 +227,7 @@ export default function Home() {
                   <ChevronRight className="size-4 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
                 </Link>
               ))}
+              {txns.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-3">No activity yet. Deposits, transfers and bills will show up here.</p>}
             </div>
           </section>
         </Reveal>

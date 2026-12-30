@@ -99,7 +99,7 @@ function Security() {
   const setPref = useApp((s) => s.setPref)
   const [tfa, setTfa] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
-  const [sessions, setSessions] = useState([{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
+  const [sessions, setSessions] = useState<{ d: string; s: string; I: typeof Smartphone; me?: boolean }[]>(LIVE ? [{ d: 'This device', s: 'Signed in now', I: Smartphone, me: true }] : [{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
   const items: [typeof ScanFace, string, string, boolean, (v: boolean) => void][] = [
     [ScanFace, 'Face ID unlock', 'Required to open the app', prefs.faceid ?? true, (v) => setPref('faceid', v)],
     [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => (LIVE ? (v ? setTfa(true) : void disableTwoFactor()) : setUser({ twoFA: v }))],
@@ -232,7 +232,7 @@ function Limits() {
 }
 
 function Appearance() {
-  const { theme, accent, density, reduceMotion, setAppearance } = useApp()
+  const { theme, accent, reduceMotion, setAppearance } = useApp()
   const acc = { gold: '#d5ad62', green: '#24c78a', blue: '#4a8cff', violet: '#9b7bff' } as const
   return (
     <>
@@ -243,8 +243,7 @@ function Appearance() {
         <div className="flex gap-3 py-4">{(Object.keys(acc) as (keyof typeof acc)[]).map((a) => <button key={a} type="button" aria-label={a} onClick={() => setAppearance({ accent: a })} className={cn('grid size-10 place-items-center rounded-full ring-2 ring-offset-2 ring-offset-surface', accent === a ? 'ring-white/80' : 'ring-transparent')} style={{ background: acc[a] }}>{accent === a && <Check className="size-4 text-black" />}</button>)}</div>
       </Group>
       <Group title="Display">
-        <Line i={0}><span className="flex-1 text-[15px] font-medium">Compact density</span><Toggle on={density === 'compact'} label="Compact density" onChange={(v) => setAppearance({ density: v ? 'compact' : 'comfortable' })} /></Line>
-        <Line i={1}><span className="flex-1 text-[15px] font-medium">Reduce motion</span><Toggle on={reduceMotion} label="Reduce motion" onChange={(v) => setAppearance({ reduceMotion: v })} /></Line>
+        <Line i={0}><span className="flex-1 text-[15px] font-medium">Reduce motion</span><Toggle on={reduceMotion} label="Reduce motion" onChange={(v) => setAppearance({ reduceMotion: v })} /></Line>
       </Group>
     </>
   )

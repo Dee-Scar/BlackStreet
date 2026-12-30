@@ -23,17 +23,17 @@ import { useIsMobile } from '@/lib/device'
 
 const MobileShell = lazy(() => import('@/layouts/MobileShell'))
 
-type NavItem = { to: string; label: string; icon: LucideIcon; badge?: 'msg' | 'notes'; match?: string[] }
+type NavItem = { to: string; label: string; icon: LucideIcon; badge?: 'msg' | 'notes'; match?: string[]; soon?: boolean }
 const NAV: NavItem[] = [
   { to: '/home', label: 'Home', icon: Home, match: ['/home', '/bills', '/giftcards'] },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
   { to: '/marketplace', label: 'Marketplace', icon: Store, match: ['/marketplace', '/merchants'] },
-  { to: '/p2p', label: 'P2P Escrow', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
-  { to: '/agents', label: 'Payment Agents', icon: Handshake },
-  { to: '/fx', label: 'FX Exchange', icon: ArrowLeftRight },
+  { to: '/p2p', label: 'P2P Escrow', icon: ShieldCheck, match: ['/p2p', '/disputes'], soon: true },
+  { to: '/agents', label: 'Payment Agents', icon: Handshake, soon: true },
+  { to: '/fx', label: 'FX Exchange', icon: ArrowLeftRight, soon: true },
   { to: '/crypto', label: 'Crypto', icon: Bitcoin },
   { to: '/communities', label: 'Communities', icon: Users },
-  { to: '/live', label: 'BlackStreet Live', icon: Radio },
+  { to: '/live', label: 'BlackStreet Live', icon: Radio, soon: true },
   { to: '/messages', label: 'Messages', icon: MessageSquare, badge: 'msg' },
   { to: '/notifications', label: 'Notifications', icon: Bell, badge: 'notes' },
   { to: '/profile', label: 'Profile', icon: CircleUser, match: ['/profile', '/verification'] },
@@ -67,6 +67,7 @@ function Sidebar() {
                   {!active && <span className="absolute inset-0 rounded-[8px] bg-surface-2 opacity-0 transition-opacity group-hover:opacity-100" />}
                   <n.icon className="relative size-[19px] shrink-0 transition-transform group-hover:scale-110" strokeWidth={1.8} />
                   <span className="relative flex-1">{n.label}</span>
+                  {LIVE && n.soon && <span className="relative rounded-full bg-surface-3 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wide text-ink-3">SOON</span>}
                   {count > 0 && (
                     <m.span key={count} initial={{ scale: 0.4 }} animate={{ scale: 1 }} className="relative grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1.5 text-[10px] font-bold text-on-gold num">{count}</m.span>
                   )}

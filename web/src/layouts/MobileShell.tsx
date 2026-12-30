@@ -1,16 +1,18 @@
 import { Suspense } from 'react'
 import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { Home, Store, Wallet, ShieldCheck, CircleUser, type LucideIcon } from 'lucide-react'
+import { Home, Store, Wallet, ShieldCheck, CircleUser, Users, type LucideIcon } from 'lucide-react'
+import { LIVE } from '@/lib/env'
 import { MobileNavContext } from '@/components/mobile'
 import { cn } from '@/lib/utils'
 
 /* Bottom tabs, as in BS.pen (M28.1 Home etc.) */
 const TABS: { to: string; label: string; icon: LucideIcon; match: string[] }[] = [
   { to: '/home', label: 'Home', icon: Home, match: ['/home', '/bills', '/giftcards'] },
-  { to: '/marketplace', label: 'Market', icon: Store, match: ['/marketplace', '/fx', '/merchants', '/crypto', '/agents', '/communities', '/live'] },
+  { to: '/marketplace', label: 'Market', icon: Store, match: LIVE ? ['/marketplace', '/fx', '/merchants', '/crypto', '/agents', '/live'] : ['/marketplace', '/fx', '/merchants', '/crypto', '/agents', '/communities', '/live'] },
   { to: '/wallet', label: 'Wallet', icon: Wallet, match: ['/wallet'] },
-  { to: '/p2p', label: 'P2P', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
+  // Live mode: escrow isn't open yet, so the fourth tab is Communities
+  LIVE ? { to: '/communities', label: 'Social', icon: Users, match: ['/communities'] } : { to: '/p2p', label: 'P2P', icon: ShieldCheck, match: ['/p2p', '/disputes'] },
   { to: '/profile', label: 'Profile', icon: CircleUser, match: ['/profile', '/settings', '/notifications', '/messages', '/verification'] },
 ]
 

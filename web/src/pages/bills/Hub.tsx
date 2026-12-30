@@ -103,7 +103,7 @@ export default function BillsHubDesktop() {
         </section>
         <div className="flex gap-3 rounded-[14px] border border-blue/30 bg-blue/[0.07] p-4">
           <Info className="mt-0.5 size-4 shrink-0 text-blue" />
-          <div><p className="font-display text-[14px] font-semibold text-blue">Prototype environment</p><p className="mt-1 text-[13px] leading-relaxed text-blue/85">Billers, tokens and balances are simulated. No real payment is sent to any provider.</p></div>
+          <div><p className="font-display text-[14px] font-semibold text-blue">{LIVE ? 'Bill payments are coming soon' : 'Prototype environment'}</p><p className="mt-1 text-[13px] leading-relaxed text-blue/85">{LIVE ? 'Airtime, data, electricity and TV payments open once our licensed payment partner is connected.' : 'Billers, tokens and balances are simulated. No real payment is sent to any provider.'}</p></div>
         </div>
       </div>
     </div>

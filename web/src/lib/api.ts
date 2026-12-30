@@ -1,7 +1,7 @@
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as fbSignOut, sendEmailVerification, sendPasswordResetEmail,
   confirmPasswordReset, verifyPasswordResetCode, updateProfile as fbUpdateProfile, getMultiFactorResolver, multiFactor,
-  TotpMultiFactorGenerator, TotpSecret, GoogleAuthProvider, signInWithPopup, type MultiFactorResolver, type User as FbUser,
+  TotpMultiFactorGenerator, TotpSecret, EmailAuthProvider, reauthenticateWithCredential, updatePassword, GoogleAuthProvider, signInWithPopup, type MultiFactorResolver, type User as FbUser,
 } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { doc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, getDoc, writeBatch, runTransaction, increment } from 'firebase/firestore'
@@ -97,6 +97,14 @@ export const authApi = {
     await auth.currentUser.reload()
     if (auth.currentUser.emailVerified) await auth.currentUser.getIdToken(true) // refresh claims for callables
     return auth.currentUser.emailVerified
+  },
+  /** Change password: re-check the current one, then set the new one. */
+  async changePassword(current: string, next: string) {
+    const u = auth.currentUser
+    if (!u?.email) throw new Error('You are not signed in.')
+    if (!u.providerData.some((p) => p.providerId === 'password')) throw new Error('You sign in with Google, so there is no BlackStreet password to change.')
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current))
+    await updatePassword(u, next)
   },
   sendReset: (email: string) => sendPasswordResetEmail(auth, email.trim(), { url: `${location.origin}/login` }),
   checkResetCode: (code: string) => verifyPasswordResetCode(auth, code),

@@ -230,7 +230,7 @@ const initial: State = {
   ],
   prefs: { p2p_push: true, p2p_email: true, p2p_sms: true, agent_push: true, agent_email: true, agent_sms: false, comm_push: true, comm_email: false, comm_sms: false, live_push: true, live_email: false, live_sms: false, sec_push: true, sec_email: true, sec_sms: true, mkt_push: false, mkt_email: false, mkt_sms: false, digest: true, quiet: true },
   theme: 'dark',
-  density: 'comfortable',
+  density: 'compact',
   reduceMotion: false,
   accent: 'gold',
 }

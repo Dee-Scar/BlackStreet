@@ -8,6 +8,7 @@ import { useApp } from '@/store/app'
 import { MHeader } from '@/components/mobile'
 import { communities, type Community } from '@/data/social'
 import { cn, ngn } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 import { GroupTile, MJoinSheet } from './shared'
 
 type F = 'foryou' | 'trading' | 'payments' | 'free' | 'joined'
@@ -48,7 +49,7 @@ export default function MCommunities() {
               <m.div layout key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-[16px] border border-line bg-surface p-3.5">
                 <button type="button" onClick={() => nav(`/communities/${c.id}`)} className="flex w-full items-center gap-3 text-left">
                   <GroupTile name={c.name} />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{c.name}</span><span className="block text-xs text-ink-3">{c.members.toLocaleString()} members · {c.online} online</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{c.name}</span><span className="block text-xs text-ink-3">{LIVE ? c.category : `${c.members.toLocaleString()} members · ${c.online} online`}</span></span>
                 </button>
                 <div className="mt-3 flex items-center">
                   {c.price

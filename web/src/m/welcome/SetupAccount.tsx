@@ -108,7 +108,7 @@ function Checklist() {
     { id: 'pin', icon: LockKeyhole, title: 'Create a passcode', sub: 'Unlocks the app and authorises releases', done: user.pinSet },
     { id: 'kyc', icon: IdCard, title: 'Verify your identity', sub: 'Tier 2 unlocks ₦5m daily P2P', done: user.kyc === 'approved', go: () => { setOnboarded(); nav('/verification') } },
     { id: 'payout', icon: Landmark, title: 'Add a payout account', sub: 'Where naira lands when you sell', done: !!prefs.setup_payout, go: () => setBankOpen(true) },
-    { id: 'fund', icon: Wallet, title: 'Fund your wallet', sub: 'Simulated deposit', done: !!prefs.setup_fund, go: () => { setPref('setup_fund', true); setOnboarded(); nav('/wallet/deposit') } },
+    { id: 'fund', icon: Wallet, title: 'Fund your wallet', sub: LIVE ? 'Coming soon' : 'Simulated deposit', done: !!prefs.setup_fund, go: () => { setPref('setup_fund', true); setOnboarded(); nav('/wallet/deposit') } },
   ]
   const done = steps.filter((s) => s.done).length
   const firstOpen = steps.find((s) => !s.done)?.id

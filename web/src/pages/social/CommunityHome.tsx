@@ -42,7 +42,7 @@ export default function CommunityHome() {
   const [menu, setMenu] = useState(false)
   const [pay, setPay] = useState(false)
   const [leave, setLeave] = useState(false)
-  useTitle(c?.name ?? 'Community', c ? `${c.category} · ${c.members.toLocaleString()} members · ${c.online} online now` : '')
+  useTitle(c?.name ?? 'Community', c ? (LIVE ? c.category : `${c.category} · ${c.members.toLocaleString()} members · ${c.online} online now`) : '')
   if (!c) return <div className="card"><Empty icon={UserX} title="Community not found" action={<Button to="/communities">Browse communities</Button>} /></div>
   const locked = !joined && c.private
   const ini = c.name.split(' ').map((w) => w[0]).slice(0, 2).join('')
@@ -67,7 +67,7 @@ export default function CommunityHome() {
           <span className="grid size-[64px] place-items-center rounded-[14px] border border-gold/70 bg-gold-soft font-display text-2xl font-bold text-gold shadow-xl">{ini}</span>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><h1 className="font-display text-[24px] font-bold">{c.name}</h1><Verified />{c.private ? <Lock className="size-4 text-ink-3" /> : <Globe className="size-4 text-ink-3" />}</div>
-            <p className="text-[13px] text-ink-3">{c.private ? 'Private' : 'Public'} · {c.category} · {c.members.toLocaleString()} members · <span className="text-green">{c.online} online</span>{c.price ? ` · ${ngn(c.price, 0)} / month` : ' · Free'}</p>
+            <p className="text-[13px] text-ink-3">{c.private ? 'Private' : 'Public'} · {c.category}{!LIVE && <> · {c.members.toLocaleString()} members · <span className="text-green">{c.online} online</span></>}{c.price ? ` · ${ngn(c.price, 0)} / month` : ' · Free'}</p>
           </div>
           {joined ? <Button variant="outline" icon={Check} onClick={() => setLeave(true)}>Joined</Button> : <Button icon={c.price ? Lock : undefined} className="group" onClick={join}>{c.price ? `Join · ${ngn(c.price, 0)}/mo` : 'Join community'}<Shine /></Button>}
           <Button variant="outline" size="icon" aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => { setMuted((v) => !v); toast(muted ? 'Notifications on' : 'Community muted') }}>{muted ? <BellOff className="size-4" /> : <Bell className="size-4" />}</Button>
@@ -82,7 +82,7 @@ export default function CommunityHome() {
             )}</AnimatePresence>
           </div>
         </div>
-        <div className="px-6"><Tabs id="commtabs" className="border-0" value={tab} onChange={setTab} tabs={[{ value: 'feed', label: 'Feed' }, { value: 'live', label: 'Live & events' }, { value: 'members', label: 'Members' }, { value: 'about', label: 'About' }]} /></div>
+        <div className="px-6"><Tabs id="commtabs" className="border-0" value={tab} onChange={setTab} tabs={LIVE ? [{ value: 'feed', label: 'Feed' }, { value: 'about', label: 'About' }] : [{ value: 'feed', label: 'Feed' }, { value: 'live', label: 'Live & events' }, { value: 'members', label: 'Members' }, { value: 'about', label: 'About' }]} /></div>
       </section>
 
       <div className="split grid grid-cols-[minmax(0,1fr)_340px] gap-6">
@@ -173,7 +173,7 @@ export default function CommunityHome() {
           </AnimatePresence>
         </div>
         <div className="space-y-5">
-          <Panel title="Live now">
+          {!LIVE && <><Panel title="Live now">
             <button onClick={() => nav('/live/lagos-hub')} className="w-full rounded-[12px] border border-red/40 bg-red/[0.05] p-4 text-left hover:border-red/70">
               <p className="flex items-center gap-2 text-[11px] font-semibold text-red"><LiveDot />LIVE · 42 listening</p>
               <p className="mt-1.5 font-display font-semibold">Morning rate call — where the parallel market opens</p>
@@ -185,7 +185,7 @@ export default function CommunityHome() {
               const Ic = I as typeof Users
               return <div key={l as string} className="flex items-center gap-3 py-2 text-sm"><Ic className="size-4 text-ink-3" /><span className="flex-1 text-ink-2">{l as string}</span><span className="font-semibold">{v as string}</span></div>
             })}
-          </Panel>
+          </Panel></>}
           <Panel title="Owner">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Avatar name={c.owner} size={40} /><div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">{c.owner}<Verified /></p><p className="text-[11px] text-ink-3">Created {c.name}</p></div></div>
           </Panel>

@@ -64,8 +64,8 @@ export default function MCommunityHome() {
       <div className="flex items-center gap-3 rounded-[14px] border border-line bg-surface px-3.5 py-3">
         <GroupTile name={c.name} size={36} />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-ink-3">{c.members.toLocaleString()} members · {c.online} online</p>
-          <p className={cn('truncate text-xs font-semibold', joined ? 'text-green' : 'text-ink-2')}>{joined ? (c.price ? 'Your subscription renews 4 Jan' : 'You’re a member') : c.price ? `${ngn(c.price, 0)} / month` : 'Free to join'}</p>
+          <p className="text-xs text-ink-3">{LIVE ? c.category : `${c.members.toLocaleString()} members · ${c.online} online`}</p>
+          <p className={cn('truncate text-xs font-semibold', joined ? 'text-green' : 'text-ink-2')}>{joined ? (c.price && !LIVE ? 'Your subscription renews 4 Jan' : 'You’re a member') : c.price ? `${ngn(c.price, 0)} / month` : 'Free to join'}</p>
         </div>
         {joined
           ? <span className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold"><Star className="size-3.5" />{c.price ? 'Gold' : 'Member'}</span>
@@ -73,7 +73,7 @@ export default function MCommunityHome() {
       </div>
 
       <div className="mt-3 flex gap-2">
-        {([['feed', 'Feed'], ['signals', 'Signals'], ['rooms', 'Rooms'], ['files', 'Files']] as const).map(([k, l]) => (
+        {(LIVE ? [['feed', 'Feed'], ['signals', 'Signals']] as const : [['feed', 'Feed'], ['signals', 'Signals'], ['rooms', 'Rooms'], ['files', 'Files']] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)} className={cn('h-8 rounded-full border px-3.5 text-[13px] font-medium', tab === k ? 'border-gold/70 bg-gold/[0.1] text-gold' : 'border-line-strong bg-surface text-ink-2')}>{l}</button>
         ))}
       </div>

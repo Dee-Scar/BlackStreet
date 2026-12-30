@@ -11,7 +11,7 @@ import { LIVE, SPARK } from '@/lib/env'
  * allowed to run on simulated balances. Their transactional screens show this
  * instead; browsing the marketplaces still works.
  */
-export function Soon({ feature, children, server }: { feature: string; children: ReactNode; server?: boolean }) {
+export function Soon({ feature, children, server, note }: { feature: string; children: ReactNode; server?: boolean; note?: string }) {
   const nav = useNavigate()
   // server = only gated while the backend has no Cloud Functions (free plan)
   if (!LIVE || (server && !SPARK)) return <>{children}</>
@@ -24,9 +24,9 @@ export function Soon({ feature, children, server }: { feature: string; children:
       <p className="mt-6 text-[11px] font-bold tracking-[0.18em] text-gold">COMING SOON</p>
       <h1 className="mt-2 font-display text-[24px] font-extrabold tracking-[-0.02em]">{feature} is almost here</h1>
       <p className="mt-2.5 text-[14.5px] leading-relaxed text-ink-3">
-        {server
+        {note ?? (server
           ? 'We’re connecting our payment partners so every naira moves safely. Your account, communities and messages already work.'
-          : 'We’re finishing onboarding with a licensed escrow partner so every naira and coin is held safely. You’ll be able to trade here as soon as it’s live.'}
+          : 'We’re finishing onboarding with a licensed escrow partner so every naira and coin is held safely. You’ll be able to trade here as soon as it’s live.')}
       </p>
       <div className="mt-7 flex w-full flex-col gap-2.5">
         <button type="button" onClick={() => { toast.success("You're on the list", { description: `We'll notify you when ${feature} opens.` }) }}

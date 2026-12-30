@@ -9,6 +9,7 @@ import { Button, Empty, Field, LinkMore, Modal, Select, Textarea, Toggle } from 
 import { GridBackdrop, Shine } from '@/components/fx'
 import { categories, communities, type Community } from '@/data/social'
 import { cn, ngn, sleep } from '@/lib/utils'
+import { LIVE } from '@/lib/env'
 import { JoinPaidModal } from './JoinModal'
 
 const catIcon = { Forex: ArrowLeftRight, Crypto: Bitcoin, Importers: Ship, Business: Briefcase, Learning: GraduationCap, Investing: Landmark } as const
@@ -42,7 +43,7 @@ export function CommunityCard({ c, i = 0 }: { c: Community; i?: number }) {
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between"><h3 className="font-display text-[17px] font-semibold group-hover:text-gold">{c.name}</h3>{c.private ? <Lock className="size-4 text-gold" /> : <Globe className="size-4 text-gold" />}</div>
-        <p className="mt-1 text-xs text-ink-3">{c.category} · {c.members.toLocaleString()} members</p>
+        <p className="mt-1 text-xs text-ink-3">{c.category}{LIVE ? '' : ` · ${c.members.toLocaleString()} members`}</p>
         <p className="mt-3 line-clamp-2 min-h-[40px] text-[13px] text-ink-2">{c.desc}</p>
         <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
           <p className="text-sm">{c.price ? <><span className="font-display font-bold text-gold">{ngn(c.price, 0)}</span> <span className="text-xs text-ink-3">/month</span></> : <><span className="font-display font-bold text-green">Free</span> <span className="text-xs text-ink-3">to join</span></>}</p>
