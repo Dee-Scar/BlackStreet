@@ -53,7 +53,7 @@ export default function Home() {
     { icon: Store, t: 'Merchants', s: LIVE ? 'Coming soon' : 'Verified FX desks', to: '/merchants', tone: 'blue' as const },
   ]
   const heroActions = LIVE
-    ? [{ i: Users, t: 'Communities', to: '/communities' }, { i: MessageSquare, t: 'Messages', to: '/messages' }, { i: Bitcoin, t: 'Crypto prices', to: '/marketplace' }, { i: UserRound, t: 'Profile', to: '/profile' }]
+    ? [{ i: Handshake, t: 'P2P', to: '/p2p' }, { i: Users, t: 'Communities', to: '/communities' }, { i: MessageSquare, t: 'Messages', to: '/messages' }, { i: Bitcoin, t: 'Crypto prices', to: '/marketplace' }, { i: UserRound, t: 'Profile', to: '/profile' }]
     : [{ i: ArrowLeftRight, t: 'Exchange FX', to: '/fx' }, { i: Bitcoin, t: 'Buy crypto', to: '/crypto' }, { i: Receipt, t: 'Pay bills', to: '/bills' }, { i: Gift, t: 'Gift cards', to: '/giftcards' }]
   const covers: Record<string, string> = { 'lagos-fx': '/img/c2.webp', 'afro-crypto': '/img/c3.webp', 'importers-guild': '/img/c4.webp' }
   const trending = communities.filter((c) => covers[c.id])
