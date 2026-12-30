@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { m } from 'motion/react'
-import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift, Users } from 'lucide-react'
+import { Bell, Headset, Eye, EyeOff, FlaskConical, ChevronDown, TrendingUp, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, ShieldCheck, Lock, Send, Receipt, Gift, Users, Repeat, Bitcoin, MessageCircle } from 'lucide-react'
 import { useApp, useUnread } from '@/store/app'
 import { useTitle } from '@/store/shell'
 import { StatusBadge, Verified, useCountdown } from '@/components/ui'
@@ -76,11 +76,15 @@ export default function MHome() {
       </m.section>
 
       {/* Quick actions */}
-      <div className="mt-5 grid grid-cols-4">
+      <div className="mt-5 grid grid-cols-4 gap-y-4">
         <MQuickAction icon={ArrowDownToLine} label="Deposit" onClick={() => nav('/wallet/deposit')} />
         <MQuickAction icon={ArrowUpFromLine} label="Withdraw" onClick={() => nav('/wallet/withdraw')} />
         <MQuickAction icon={ArrowLeftRight} label="Transfer" onClick={() => nav('/wallet/transfer')} />
         <MQuickAction icon={ShieldCheck} label="P2P" onClick={() => nav('/p2p')} />
+        <MQuickAction icon={Users} label="Communities" onClick={() => nav('/communities')} />
+        <MQuickAction icon={Repeat} label="FX Exchange" onClick={() => nav('/fx')} />
+        <MQuickAction icon={Bitcoin} label="Crypto" onClick={() => nav('/crypto')} />
+        <MQuickAction icon={MessageCircle} label="Messages" onClick={() => nav('/messages')} />
       </div>
 
       {/* Services — bills and gift cards */}
