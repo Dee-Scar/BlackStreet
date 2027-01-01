@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
 import {
   Users, UserPlus, Activity, MessageSquare, FileText, Flag, LifeBuoy, Megaphone, Search, ShieldAlert, ShieldCheck, Send, RefreshCw,
-  Trash2, Check, X, ExternalLink, Bell, ArrowLeft, LayoutDashboard, CircleSlash, Undo2,
+  Trash2, Check, X, ExternalLink, Bell, ArrowLeft, LayoutDashboard, CircleSlash, Undo2, Lock, KeyRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { collection, limit, limitToLast, onSnapshot, orderBy, query } from 'firebase/firestore'
@@ -20,6 +20,8 @@ import { MHeader } from '@/components/mobile'
 import { CountBadge } from '@/components/CountBadge'
 import { Avatar, Badge, Button, Empty, Field, Modal, Select, Textarea } from '@/components/ui'
 import { cn, fmtDate } from '@/lib/utils'
+import { AdminLockGate, AdminLockSettings } from '@/components/admin/AdminLock'
+import { useAdminLock, lockNow } from '@/lib/adminLock'
 
 type Tab = 'overview' | 'users' | 'announce' | 'moderation' | 'support'
 const DAY = 86_400_000
@@ -75,7 +77,17 @@ export default function Admin() {
   if (!LIVE) return <Gate mobile={mobile} text="The admin area works with the live backend only." />
   if (!ready) return <Gate mobile={mobile} text="Checking your access…" />
   if (!isAdmin) return <Gate mobile={mobile} text="Only BlackStreet admins can open this page. Ask the project owner to add your account to the admins list in the Firebase console." />
-  return <AdminHome mobile={mobile} />
+  return <Locked mobile={mobile} />
+}
+
+function Locked({ mobile }: { mobile: boolean }) {
+  const unlocked = useAdminLock((s) => s.unlocked)
+  return (
+    <>
+      {mobile && !unlocked && <MHeader back="/profile" title="Admin" />}
+      <AdminLockGate><AdminHome mobile={mobile} /></AdminLockGate>
+    </>
+  )
 }
 
 function Gate({ text, mobile }: { text: string; mobile: boolean }) {
@@ -96,6 +108,7 @@ function AdminHome({ mobile }: { mobile: boolean }) {
   const openReports = useOpenReports()
   const waiting = chats.filter((c) => c.unreadStaff > 0).length
   const [notifyTo, setNotifyTo] = useState<AdminUser | null>(null)
+  const [lockOpen, setLockOpen] = useState(false)
 
   const tabs: { v: Tab; l: string; I: typeof Users; n?: number }[] = [
     { v: 'overview', l: 'Overview', I: LayoutDashboard },
@@ -107,14 +120,19 @@ function AdminHome({ mobile }: { mobile: boolean }) {
 
   return (
     <div className={cn(!mobile && 'space-y-5')}>
-      {mobile ? <MHeader back="/profile" title="Admin" /> : (
+      <AdminLockSettings open={lockOpen} onClose={() => setLockOpen(false)} />
+      {mobile ? <MHeader back="/profile" title="Admin" right={<div className="flex gap-1.5"><button type="button" aria-label="Admin lock settings" onClick={() => setLockOpen(true)} className="grid size-10 place-items-center rounded-full border border-line-strong text-ink-2"><KeyRound className="size-[18px]" /></button><button type="button" aria-label="Lock admin" onClick={lockNow} className="grid size-10 place-items-center rounded-full border border-gold/50 text-gold"><Lock className="size-[18px]" /></button></div>} /> : (
         <div className="flex items-end justify-between">
           <div>
             <Badge tone="gold" icon={ShieldCheck} className="text-[10px] tracking-[0.14em] uppercase">Admin</Badge>
             <h1 className="mt-2 font-display text-[28px] font-bold tracking-[-0.02em]">BlackStreet admin</h1>
             <p className="text-sm text-ink-3">Members, announcements, moderation and support. Everything here is checked by the database security rules.</p>
           </div>
-          <Button variant="secondary" icon={RefreshCw} loading={data.busy} onClick={() => void data.reload()}>Refresh</Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" icon={RefreshCw} loading={data.busy} onClick={() => void data.reload()}>Refresh</Button>
+            <Button variant="secondary" icon={KeyRound} onClick={() => setLockOpen(true)}>Lock settings</Button>
+            <Button variant="outline" icon={Lock} onClick={lockNow}>Lock</Button>
+          </div>
         </div>
       )}
 

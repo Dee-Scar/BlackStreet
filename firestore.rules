@@ -204,6 +204,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Admin screen lock: PIN hash + registered passkey ids, private to each admin.
+    match /adminLocks/{uid} {
+      allow read: if isMe(uid) && isAdmin();
+      allow create, update: if isMe(uid) && isAdmin()
+        && request.resource.data.keys().hasOnly(['pinHash', 'salt', 'iter', 'creds', 'updatedAt'])
+        && str(request.resource.data.pinHash, 100) && str(request.resource.data.salt, 60)
+        && request.resource.data.iter is int && request.resource.data.iter >= 100000
+        && request.resource.data.creds is list && request.resource.data.creds.size() <= 10;
+      allow delete: if false;
+    }
+
     // Reports from members (posts, communities). Only admins read or resolve them.
     match /reports/{id} {
       allow create: if active()
