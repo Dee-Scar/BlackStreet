@@ -6,6 +6,7 @@ import { LIVE } from '@/lib/env'
 import { MobileNavContext } from '@/components/mobile'
 import { cn } from '@/lib/utils'
 import { CountBadge } from '@/components/CountBadge'
+import { SuspendedBanner } from '@/components/live/SuspendedBanner'
 import { useMessageUnread } from '@/store/unread'
 
 /* Bottom tabs, as in BS.pen (M28.1 Home etc.) */
@@ -60,6 +61,7 @@ export default function MobileShell({ fallback }: { fallback: React.ReactNode })
     <MobileNavContext.Provider value={tabs}>
       <div className="min-h-dvh bg-bg">
         <main className="mx-auto max-w-[480px] px-5" style={{ paddingBottom: tabs ? 'calc(100px + env(safe-area-inset-bottom))' : 'calc(24px + env(safe-area-inset-bottom))' }}>
+          <SuspendedBanner className="mt-[max(12px,env(safe-area-inset-top))] mb-1" />
           <AnimatePresence mode="wait" initial={false}>
             <m.div key={location.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
               <Suspense fallback={fallback}>{outlet}</Suspense>

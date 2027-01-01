@@ -11,10 +11,11 @@ import { communityById, rooms, scheduled } from '@/data/social'
 import { ago, cn, copy, ngn } from '@/lib/utils'
 import { usePosts, useCommunityFeed, type MyPost } from '@/store/posts'
 import { LIVE } from '@/lib/env'
+import { PostModeration, ReportDialog } from '@/components/live/Report'
 import { JoinPaidModal } from './JoinModal'
 
-type Post = { id: string; author: string; avatar?: string; fileUrl?: string; role?: string; time: string; text: string; likes: number; comments: number; pinned?: boolean; rate?: { pair: string; buy: string; sell: string }; poll?: { q: string; opts: [string, number][] }; image?: string; file?: string; link?: string; kind?: string; mine?: boolean }
-const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, avatar: p.authorAvatar, fileUrl: p.fileUrl, role: p.mine === false ? undefined : 'You', time: ago(p.at), text: p.text, likes: 0, comments: 0, pinned: p.pinned, image: p.image, file: p.file, link: p.link, kind: p.kind === 'Update' || p.kind === 'Poll' ? undefined : p.kind, mine: p.mine ?? true, poll: p.poll ? { q: '', opts: p.poll.map((o) => [o, 0] as [string, number]) } : undefined })
+type Post = { id: string; authorId?: string; author: string; avatar?: string; fileUrl?: string; role?: string; time: string; text: string; likes: number; comments: number; pinned?: boolean; rate?: { pair: string; buy: string; sell: string }; poll?: { q: string; opts: [string, number][] }; image?: string; file?: string; link?: string; kind?: string; mine?: boolean }
+const fromMine = (p: MyPost): Post => ({ id: p.id, authorId: p.authorId, author: p.author, avatar: p.authorAvatar, fileUrl: p.fileUrl, role: p.mine === false ? undefined : 'You', time: ago(p.at), text: p.text, likes: 0, comments: 0, pinned: p.pinned, image: p.image, file: p.file, link: p.link, kind: p.kind === 'Update' || p.kind === 'Poll' ? undefined : p.kind, mine: p.mine ?? true, poll: p.poll ? { q: '', opts: p.poll.map((o) => [o, 0] as [string, number]) } : undefined })
 const seedPosts = (owner: string): Post[] => [
   { id: 'p1', author: owner, role: 'Owner', time: '2h', pinned: true, text: 'Welcome to everyone who joined this week. Read the rules before posting rates — every rate needs a source and timestamp. Trades happen through P2P escrow only.', likes: 184, comments: 22 },
   { id: 'p2', author: 'Chidi Kalu', role: 'Moderator', time: '38m', text: 'Opening rates from the Lagos desk this morning. Volume is thin before 10am; expect spreads to tighten after the CBN window publishes.', likes: 96, comments: 31, rate: { pair: 'USD / NGN', buy: '₦1,608.00', sell: '₦1,614.50' } },
@@ -40,6 +41,7 @@ export default function CommunityHome() {
   const [draft, setDraft] = useState('')
   const [muted, setMuted] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [reportC, setReportC] = useState(false)
   const [pay, setPay] = useState(false)
   const [leave, setLeave] = useState(false)
   useTitle(c?.name ?? 'Community', c ? (LIVE ? c.category : `${c.category} · ${c.members.toLocaleString()} members · ${c.online} online now`) : '')
@@ -76,7 +78,7 @@ export default function CommunityHome() {
             <AnimatePresence>{menu && (
               <m.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute top-full right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-[12px] border border-line-strong bg-surface-2 py-1 shadow-2xl">
                 <button onMouseDown={async () => { await copy(location.href); toast.success('Invite link copied') }} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm hover:bg-surface-3"><Link2 className="size-4" />Copy invite link</button>
-                <button onMouseDown={() => toast.success('Report sent to moderators')} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm hover:bg-surface-3"><Flag className="size-4" />Report</button>
+                <button onMouseDown={() => (LIVE ? setReportC(true) : toast.success('Report sent to moderators'))} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm hover:bg-surface-3"><Flag className="size-4" />Report</button>
                 {joined && <button onMouseDown={() => setLeave(true)} className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-red hover:bg-surface-3"><LogOut className="size-4" />Leave community</button>}
               </m.div>
             )}</AnimatePresence>
@@ -138,6 +140,7 @@ export default function CommunityHome() {
                             <button onClick={() => setLiked((l) => (isLiked ? l.filter((x) => x !== p.id) : [...l, p.id]))} className={cn('flex items-center gap-1.5 hover:text-ink', isLiked && 'text-red')}><m.span animate={isLiked ? { scale: [1, 1.4, 1] } : {}}><Heart className={cn('size-4', isLiked && 'fill-red')} /></m.span>{p.likes + (isLiked ? 1 : 0)}</button>
                             <button className="flex items-center gap-1.5 hover:text-ink"><MessageCircle className="size-4" />{p.comments}</button>
                             <button onClick={async () => { await copy(`${location.href}#${p.id}`); toast('Link copied') }} className="flex items-center gap-1.5 hover:text-ink"><Share2 className="size-4" />Share</button>
+                            <PostModeration cid={c.id} post={p} />
                           </div>
                         </m.article>
                       )
@@ -191,6 +194,7 @@ export default function CommunityHome() {
           </Panel>
         </div>
       </div>
+      {LIVE && <ReportDialog open={reportC} onClose={() => setReportC(false)} target={{ kind: 'community', cid: c.id, excerpt: c.name }} />}
       <JoinPaidModal open={pay} onClose={() => setPay(false)} name={c.name} price={c.price} members={c.members} onJoined={() => toggleJoin(c.id)} />
       <Modal open={leave} onClose={() => setLeave(false)}>
         <h3 className="font-display text-[22px] font-bold">Leave {c.name}?</h3>

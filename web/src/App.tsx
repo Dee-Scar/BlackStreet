@@ -182,6 +182,7 @@ const router = createBrowserRouter([
           { path: '/live', element: <Soon feature="Live rooms" note="Live audio rooms for communities are on the way. Join a community now to get notified when its first room goes live.">{L(() => import('@/pages/social/LiveDiscover'), () => import('@/m/social/LiveDiscover'))}</Soon> },
           { path: '/live/:id', element: <Soon feature="Live rooms" note="Live audio rooms for communities are on the way. Join a community now to get notified when its first room goes live.">{L(() => import('@/pages/social/LiveRoom'), () => import('@/m/social/LiveRoom'))}</Soon> },
           { path: '/messages', element: L(() => import('@/pages/social/Messages'), () => import('@/m/social/Messages')) },
+          { path: '/admin', element: L(() => import('@/pages/admin/Admin')) },
           { path: '/notifications', element: L(() => import('@/pages/notifications/Notifications'), () => import('@/m/notifications/Notifications')) },
 
           { path: '/profile', element: L(() => import('@/pages/account/Profile'), () => import('@/m/account/Profile')) },

@@ -19,6 +19,8 @@ import { sellers } from '@/data/p2p'
 import { noteIcon } from '@/pages/notifications/noteIcon'
 import { useMessageUnread } from '@/store/unread'
 import { CountBadge } from '@/components/CountBadge'
+import { SuspendedBanner } from '@/components/live/SuspendedBanner'
+import { ShieldCheck as AdminIcon } from 'lucide-react'
 import { useIsMobile } from '@/lib/device'
 
 const MobileShell = lazy(() => import('@/layouts/MobileShell'))
@@ -45,6 +47,7 @@ function Sidebar() {
   const unread = useUnread()
   const user = useApp((s) => s.user)
   const msgUnread = useMessageUnread()
+  const isAdmin = useLive((s) => s.isAdmin)
   const [menu, setMenu] = useState(false)
   const logout = useApp((s) => s.logout)
   const nav = useNavigate()
@@ -104,6 +107,7 @@ function Sidebar() {
             <Popover onClose={() => setMenu(false)} className="bottom-[64px] left-4 w-56">
               <MenuItem icon={CircleUser} onClick={() => { setMenu(false); nav('/profile') }}>Profile</MenuItem>
               <MenuItem icon={Settings} onClick={() => { setMenu(false); nav('/settings') }}>Settings</MenuItem>
+              {isAdmin && <MenuItem icon={AdminIcon} onClick={() => { setMenu(false); nav('/admin') }}>Admin</MenuItem>}
               <MenuItem icon={LogOut} danger onClick={() => { logout(); nav('/login') }}>Log out</MenuItem>
             </Popover>
           )}
@@ -214,6 +218,7 @@ function Topbar() {
   const logout = useApp((s) => s.logout)
   const unread = useUnread()
   const msgUnread = useMessageUnread()
+  const isAdmin = useLive((s) => s.isAdmin)
   const [bell, setBell] = useState(false)
   const [menu, setMenu] = useState(false)
   const nav = useNavigate()
@@ -287,6 +292,7 @@ function Topbar() {
               <MenuItem icon={CircleUser} onClick={() => { setMenu(false); nav('/profile') }}>Profile</MenuItem>
               <MenuItem icon={Wallet} onClick={() => { setMenu(false); nav('/wallet') }}>Wallet</MenuItem>
               <MenuItem icon={Settings} onClick={() => { setMenu(false); nav('/settings') }}>Settings</MenuItem>
+              {isAdmin && <MenuItem icon={AdminIcon} onClick={() => { setMenu(false); nav('/admin') }}>Admin</MenuItem>}
               <MenuItem icon={LogOut} danger onClick={() => { logout(); nav('/login') }}>Log out</MenuItem>
             </Popover>
           )}
@@ -332,6 +338,7 @@ export default function AppShell() {
         <Topbar />
         <main className="flex-1 px-7 pt-7 pb-16">
           <div className="mx-auto max-w-[1200px]">
+            <SuspendedBanner className="mb-5" />
             <AnimatePresence mode="wait" initial={false}>
               <m.div key={location.pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
                 <Suspense fallback={<PageFallback />}>

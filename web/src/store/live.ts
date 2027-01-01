@@ -1,5 +1,5 @@
 import { multiFactor, onAuthStateChanged } from 'firebase/auth'
-import { collection, doc, limit, onSnapshot, orderBy, query, type Unsubscribe } from 'firebase/firestore'
+import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc, type Unsubscribe } from 'firebase/firestore'
 import { auth, db, LIVE } from '@/lib/firebase'
 import { useApp, LIVE_BLANK, type Txn, type Notification, type User } from './app'
 import { useServices, type Beneficiary, type BillReceipt } from './services'
@@ -28,7 +28,7 @@ export function startLiveSync() {
       usePosts.setState({ feeds: {} })
       useApp.setState({ ...LIVE_BLANK, authed: false })
       useServices.setState({ receipts: [], beneficiaries: [], draft: null })
-      useLive.setState({ ready: true, uid: null, emailVerified: false, email: '' })
+      useLive.setState({ ready: true, uid: null, emailVerified: false, email: '', isAdmin: false, suspended: false, suspendReason: '' })
       return
     }
     useLive.setState({ uid: u.uid, emailVerified: u.emailVerified, email: u.email ?? '' })
@@ -37,7 +37,9 @@ export function startLiveSync() {
 
     subs.push(onSnapshot(doc(db, 'users', uid), (s) => {
       if (!s.exists()) { useLive.setState({ ready: true }); return } // profile still being created; createProfile triggers another snapshot
-      const d = s.data() as Partial<User> & { prefs?: Record<string, boolean>; joined?: string[]; following?: string[]; onboarded?: boolean; appearance?: Record<string, unknown> }
+      const d = s.data() as Partial<User> & { prefs?: Record<string, boolean>; joined?: string[]; following?: string[]; onboarded?: boolean; appearance?: Record<string, unknown>; suspended?: boolean; suspendReason?: string; lastSeen?: number }
+      // "Last seen" for the admin dashboard, at most once an hour.
+      if (Date.now() - (d.lastSeen ?? 0) > 3_600_000) void updateDoc(doc(db, 'users', uid), { lastSeen: Date.now() }).catch(() => undefined)
       const prev = useApp.getState()
       useApp.setState({
         authed: true,
@@ -52,8 +54,10 @@ export function startLiveSync() {
         joined: d.joined ?? [],
         following: d.following ?? [],
       })
-      useLive.setState({ ready: true })
+      useLive.setState({ ready: true, suspended: !!d.suspended, suspendReason: d.suspendReason ?? '' })
     }, fail('profile')))
+
+    subs.push(onSnapshot(doc(db, 'admins', uid), (s) => useLive.setState({ isAdmin: s.exists() }), () => useLive.setState({ isAdmin: false })))
 
     subs.push(onSnapshot(doc(db, 'wallets', uid), (s) => {
       const w = s.data()

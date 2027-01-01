@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
-import { BellOff, Bell, FileText, Heart, Link2, Lock, LogOut, MessageCircle, MoreHorizontal, Paperclip, Pencil, Radio, SearchX, Share2, Star, TrendingUp, TriangleAlert, Award, Pin, ChevronRight } from 'lucide-react'
+import { BellOff, Bell, FileText, Heart, Link2, Lock, LogOut, MessageCircle, MoreHorizontal, Paperclip, Pencil, Radio, SearchX, Share2, Star, TrendingUp, TriangleAlert, Award, Pin, ChevronRight, Flag } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
 import { useApp } from '@/store/app'
@@ -11,12 +11,13 @@ import { communityById, rooms } from '@/data/social'
 import { ago, cn, ngn } from '@/lib/utils'
 import { usePosts, useCommunityFeed, type MyPost } from '@/store/posts'
 import { LIVE } from '@/lib/env'
+import { PostModeration, ReportDialog } from '@/components/live/Report'
 import { mBtn } from '@/m/p2p/shared'
 import { GroupTile, MJoinSheet } from './shared'
 
 type Tag = 'Signal' | 'Alert' | 'Recap' | 'Pinned'
-type Post = { id: string; author: string; avatar?: string; time: string; text: string; likes: number; comments: number; tag?: Tag; image?: string; poll?: string[]; file?: string; fileUrl?: string; link?: string; mine?: boolean }
-const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, avatar: p.authorAvatar, time: ago(p.at) === 'just now' ? 'just now' : `${ago(p.at)} ago`, text: p.text, likes: 0, comments: 0, tag: p.pinned ? 'Pinned' : p.kind === 'Signal' || p.kind === 'Alert' || p.kind === 'Recap' ? p.kind : undefined, image: p.image, poll: p.poll, file: p.file, fileUrl: p.fileUrl, link: p.link, mine: p.mine ?? true })
+type Post = { id: string; author: string; avatar?: string; time: string; text: string; likes: number; comments: number; tag?: Tag; image?: string; poll?: string[]; file?: string; fileUrl?: string; link?: string; mine?: boolean; authorId?: string }
+const fromMine = (p: MyPost): Post => ({ id: p.id, author: p.author, avatar: p.authorAvatar, time: ago(p.at) === 'just now' ? 'just now' : `${ago(p.at)} ago`, text: p.text, likes: 0, comments: 0, tag: p.pinned ? 'Pinned' : p.kind === 'Signal' || p.kind === 'Alert' || p.kind === 'Recap' ? p.kind : undefined, image: p.image, poll: p.poll, file: p.file, fileUrl: p.fileUrl, link: p.link, mine: p.mine ?? true, authorId: p.authorId })
 const TAG: Record<Tag, { c: string; I: typeof TrendingUp }> = {
   Signal: { c: 'border-gold/40 bg-gold/10 text-gold', I: TrendingUp },
   Alert: { c: 'border-amber/40 bg-amber/10 text-amber', I: TriangleAlert },
@@ -44,6 +45,7 @@ export default function MCommunityHome() {
   const posts = c ? [...myPosts.filter((p) => p.pinned).map(fromMine), ...myPosts.filter((p) => !p.pinned).map(fromMine), ...(LIVE ? [] : seed(c.owner))] : []
   const [liked, setLiked] = useState<string[]>([])
   const [menu, setMenu] = useState(false)
+  const [reportC, setReportC] = useState(false)
   const [muted, setMuted] = useState(false)
   const [pay, setPay] = useState(false)
   useTitle(c?.name ?? 'Community')
@@ -99,6 +101,7 @@ export default function MCommunityHome() {
                     <button type="button" onClick={() => setLiked((l) => (on ? l.filter((x) => x !== p.id) : [...l, p.id]))} className={cn('flex items-center gap-1.5', on && 'text-red')}><m.span key={String(on)} initial={{ scale: 0.6 }} animate={{ scale: 1 }}><Heart className="size-4" fill={on ? 'currentColor' : 'none'} /></m.span>{p.likes + (on ? 1 : 0)}</button>
                     <span className="flex items-center gap-1.5"><MessageCircle className="size-4" />{p.comments}</span>
                     <button type="button" onClick={share} aria-label="Share"><Share2 className="size-4" /></button>
+                    <PostModeration cid={c.id} post={p} />
                   </div>
                 </div>
               )
@@ -142,11 +145,12 @@ export default function MCommunityHome() {
       )}
 
       <MSheet open={menu} onClose={() => setMenu(false)}>
-        {[[muted ? Bell : BellOff, muted ? 'Unmute notifications' : 'Mute notifications', () => { setMuted(!muted); toast(muted ? 'Notifications on' : 'Muted for 8 hours') }], [Share2, 'Share community', share], ...(joined ? [[LogOut, 'Leave community', () => { toggleJoin(c.id); toast(`You left ${c.name}`) }]] : [])].map(([I, l, f]) => {
+        {[[muted ? Bell : BellOff, muted ? 'Unmute notifications' : 'Mute notifications', () => { setMuted(!muted); toast(muted ? 'Notifications on' : 'Muted for 8 hours') }], [Share2, 'Share community', share], ...(LIVE ? [[Flag, 'Report community', () => setReportC(true)]] : []), ...(joined ? [[LogOut, 'Leave community', () => { toggleJoin(c.id); toast(`You left ${c.name}`) }]] : [])].map(([I, l, f]) => {
           const Icon = I as typeof Bell
           return <button key={l as string} type="button" onClick={() => { setMenu(false); (f as () => void)() }} className={cn('flex w-full items-center gap-3 rounded-[12px] px-2 py-3.5 text-[15px] font-medium active:bg-surface-2', l === 'Leave community' && 'text-red')}><Icon className="size-5" />{l as string}</button>
         })}
       </MSheet>
+      {LIVE && <ReportDialog open={reportC} onClose={() => setReportC(false)} target={{ kind: 'community', cid: c.id, excerpt: c.name }} />}
       <MJoinSheet open={pay} onClose={() => setPay(false)} name={c.name} price={c.price} onJoined={() => toggleJoin(c.id)} />
     </div>
   )

@@ -11,6 +11,10 @@ service cloud.firestore {
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function str(v, max) { return v is string && v.size() <= max; }
     function userAfter(uid) { return getAfter(/databases/$(database)/documents/users/$(uid)).data; }
+    // Admins: uids listed in admins/{uid}. Only the project owner adds them (Firebase console); no client can write there.
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Not suspended by an admin (checked on posting, messaging and reporting; reading and support stay open).
+    function active() { return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('suspended', false) != true; }
     function reserved(h) { return h in ['admin', 'support', 'blackstreet', 'help', 'security', 'moderator', 'official', 'root']; }
     // A new or changed @handle must be claimed (handles/{key} -> my uid) in the same write.
     function ownsHandle(uid, handle) {
@@ -29,7 +33,7 @@ service cloud.firestore {
 
     // Private account document (email, phone, prefs, tier, kyc state).
     match /users/{uid} {
-      allow read: if isMe(uid);
+      allow read: if isMe(uid) || isAdmin();
       // Account creation from the client (free plan). Every sensitive field is pinned:
       // tier 1, no KYC, no PIN, no 2FA, own email, and the handle claimed in the same write.
       allow create: if isMe(uid)
@@ -42,12 +46,17 @@ service cloud.firestore {
         && str(request.resource.data.phone, 24)
         && profileFieldsOk(request.resource.data)
         && ownsHandle(uid, request.resource.data.handle);
-      allow update: if isMe(uid)
-        && onlyKeys(['prefs', 'joined', 'following', 'focus', 'extras', 'onboarded', 'appearance', 'name', 'first', 'handle', 'bio', 'country', 'language', 'tz'])
+      allow update: if (isMe(uid)
+        && onlyKeys(['prefs', 'joined', 'following', 'focus', 'extras', 'onboarded', 'appearance', 'name', 'first', 'handle', 'bio', 'country', 'language', 'tz', 'lastSeen'])
+        && (!('lastSeen' in request.resource.data) || request.resource.data.lastSeen is int)
         && (!('joined' in request.resource.data) || request.resource.data.joined.size() <= 200)
         && (!('following' in request.resource.data) || request.resource.data.following.size() <= 2000)
         && profileFieldsOk(request.resource.data)
-        && (request.resource.data.handle == resource.data.handle || ownsHandle(uid, request.resource.data.handle));
+        && (request.resource.data.handle == resource.data.handle || ownsHandle(uid, request.resource.data.handle)))
+        // Admins may only suspend or reinstate.
+        || (isAdmin() && onlyKeys(['suspended', 'suspendedAt', 'suspendReason'])
+          && request.resource.data.suspended is bool
+          && (!('suspendReason' in request.resource.data) || str(request.resource.data.suspendReason, 200)));
       allow delete: if false;
 
       match /txns/{id} {
@@ -59,13 +68,20 @@ service cloud.firestore {
         allow update: if isMe(uid) && onlyKeys(['read']) && request.resource.data.read == true;
         allow delete: if isMe(uid);
         // Free plan: the one welcome notification, written in the signup transaction (users doc is created by the same write).
-        allow create: if isMe(uid) && id == 'welcome'
+        allow create: if (isMe(uid) && id == 'welcome'
           && !exists(/databases/$(database)/documents/users/$(uid))
           && existsAfter(/databases/$(database)/documents/users/$(uid))
           && request.resource.data.keys().hasOnly(['kind', 'title', 'body', 'to', 'at', 'read'])
           && request.resource.data.kind == 'success' && request.resource.data.read == false
           && request.resource.data.to == '/communities' && request.resource.data.at is int
-          && str(request.resource.data.title, 80) && str(request.resource.data.body, 300);
+          && str(request.resource.data.title, 80) && str(request.resource.data.body, 300))
+          // Admin announcements to one user or everyone.
+          || (isAdmin()
+            && request.resource.data.keys().hasOnly(['kind', 'title', 'body', 'to', 'at', 'read', 'from'])
+            && request.resource.data.kind in ['info', 'success', 'warn', 'community', 'security']
+            && request.resource.data.read == false && request.resource.data.at is int
+            && str(request.resource.data.title, 80) && str(request.resource.data.body, 500)
+            && (!('to' in request.resource.data) || str(request.resource.data.to, 200)));
       }
       match /banks/{id} {
         allow read, delete: if isMe(uid);
@@ -129,14 +145,14 @@ service cloud.firestore {
     // Community posts.
     match /communities/{cid}/posts/{pid} {
       allow read: if signedIn();
-      allow create: if signedIn()
+      allow create: if active()
         && request.resource.data.authorId == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 1000
         && request.resource.data.kind in ['Update', 'Signal', 'Alert', 'Recap', 'Poll']
         && request.resource.data.at == request.time
         && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'authorHandle', 'authorAvatar', 'text', 'kind', 'image', 'file', 'link', 'poll', 'pinned', 'membersOnly', 'at']);
-      allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
       allow update: if false;
     }
 
@@ -145,7 +161,7 @@ service cloud.firestore {
       function member() { return signedIn() && request.auth.uid in resource.data.members; }
       function other() { return resource.data.members[0] == request.auth.uid ? resource.data.members[1] : resource.data.members[0]; }
       allow read: if member();
-      allow create: if signedIn()
+      allow create: if active()
         && request.resource.data.members is list
         && request.resource.data.members.size() == 2
         && request.auth.uid in request.resource.data.members
@@ -161,7 +177,7 @@ service cloud.firestore {
         (onlyKeys(['unread'])
           && request.resource.data.unread[request.auth.uid] == 0
           && request.resource.data.unread.diff(resource.data.unread).affectedKeys().hasOnly([request.auth.uid]))
-        || (onlyKeys(['lastText', 'lastFrom', 'lastAt', 'unread'])
+        || (active() && onlyKeys(['lastText', 'lastFrom', 'lastAt', 'unread'])
           && request.resource.data.lastFrom == request.auth.uid
           && str(request.resource.data.lastText, 140)
           && request.resource.data.lastAt is number
@@ -172,13 +188,77 @@ service cloud.firestore {
       match /messages/{mid} {
         function threadMember() { return signedIn() && request.auth.uid in get(/databases/$(database)/documents/threads/$(tid)).data.members; }
         allow read: if threadMember();
-        allow create: if threadMember()
+        allow create: if threadMember() && active()
           && request.resource.data.from == request.auth.uid
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 2000
           && request.resource.data.at == request.time
           && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'attachment']);
+        allow update, delete: if false;
+      }
+    }
+
+    match /admins/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Reports from members (posts, communities). Only admins read or resolve them.
+    match /reports/{id} {
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['kind', 'cid', 'pid', 'excerpt', 'authorId', 'authorName', 'reason', 'by', 'byName', 'at', 'status'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['post', 'community']
+        && request.resource.data.status == 'open'
+        && request.resource.data.at == request.time
+        && str(request.resource.data.cid, 80)
+        && (!('excerpt' in request.resource.data) || str(request.resource.data.excerpt, 300))
+        && (!('reason' in request.resource.data) || str(request.resource.data.reason, 200));
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && onlyKeys(['status', 'resolvedBy', 'resolvedAt']) && request.resource.data.status in ['open', 'removed', 'dismissed'];
+    }
+
+    match /announcements/{id} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // App-wide counters for the admin dashboard (each write may add at most one).
+    match /stats/{id} {
+      function step(k) { return request.resource.data.get(k, 0) is int && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) in [0, 1]; }
+      allow read: if isAdmin();
+      allow create, update: if signedIn() && id == 'global'
+        && request.resource.data.keys().hasOnly(['messages', 'posts']) && step('messages') && step('posts');
+      allow delete: if false;
+    }
+
+    // Support chat: one conversation per member (support/{uid}), answered by admins.
+    // Suspended members can still write here to appeal.
+    match /support/{uid} {
+      function sd() { return request.resource.data; }
+      allow read: if isMe(uid) || isAdmin();
+      allow create: if isMe(uid)
+        && sd().keys().hasOnly(['uid', 'name', 'handle', 'lastText', 'lastAt', 'lastFrom', 'unreadUser', 'unreadStaff', 'status'])
+        && sd().uid == uid && sd().lastFrom == 'user' && sd().unreadUser == 0 && sd().unreadStaff == 1
+        && sd().status == 'open' && str(sd().lastText, 140) && sd().lastAt is int
+        && str(sd().name, 80) && str(sd().handle, 24);
+      allow update: if (isMe(uid) && (
+          (onlyKeys(['unreadUser']) && sd().unreadUser == 0)
+          || (onlyKeys(['lastText', 'lastAt', 'lastFrom', 'unreadStaff', 'status', 'name', 'handle'])
+            && sd().lastFrom == 'user' && sd().unreadStaff == resource.data.unreadStaff + 1 && sd().status == 'open'
+            && str(sd().lastText, 140) && sd().lastAt is int && str(sd().name, 80) && str(sd().handle, 24))))
+        || (isAdmin() && onlyKeys(['lastText', 'lastAt', 'lastFrom', 'unreadUser', 'unreadStaff', 'status'])
+          && sd().status in ['open', 'closed'] && str(sd().lastText, 140));
+      allow delete: if false;
+
+      match /messages/{mid} {
+        allow read: if isMe(uid) || isAdmin();
+        allow create: if request.resource.data.keys().hasOnly(['from', 'by', 'text', 'at'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.at == request.time
+          && request.resource.data.by == request.auth.uid
+          && ((isMe(uid) && request.resource.data.from == 'user') || (isAdmin() && request.resource.data.from == 'staff'));
         allow update, delete: if false;
       }
     }

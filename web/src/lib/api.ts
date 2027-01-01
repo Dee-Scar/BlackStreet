@@ -284,10 +284,14 @@ export const notesApi = {
 /* ───────────────────────── Social ───────────────────────── */
 
 export const threadId = (a: string, b: string) => [a, b].sort().join('_')
+/** Adds one to an app-wide counter for the admin dashboard. Never blocks or fails the real write. */
+const bump = (k: 'messages' | 'posts') => { void setDoc(doc(db, 'stats', 'global'), { [k]: increment(1) }, { merge: true }).catch(() => undefined) }
 export const socialApi = {
   async publishPost(cid: string, p: { text: string; kind: string; image?: string; file?: { name: string; url: string }; link?: string; poll?: string[]; pinned?: boolean; membersOnly?: boolean }, me: { name: string; handle: string; avatar?: string }) {
     const clean = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined))
-    return addDoc(collection(db, 'communities', cid, 'posts'), { ...clean, authorId: auth.currentUser!.uid, authorName: me.name, authorHandle: me.handle, ...(me.avatar ? { authorAvatar: me.avatar } : {}), at: serverTimestamp() })
+    const ref = await addDoc(collection(db, 'communities', cid, 'posts'), { ...clean, authorId: auth.currentUser!.uid, authorName: me.name, authorHandle: me.handle, ...(me.avatar ? { authorAvatar: me.avatar } : {}), at: serverTimestamp() })
+    bump('posts')
+    return ref
   },
   deletePost: (cid: string, pid: string) => deleteDoc(doc(db, 'communities', cid, 'posts', pid)),
   /** Opens (or creates) the 1:1 thread with another user and returns its id. */
@@ -301,6 +305,7 @@ export const socialApi = {
   },
   async send(tid: string, text: string, attachment?: { name: string; url: string }) {
     const me = auth.currentUser!.uid
+    bump('messages')
     if (!SPARK) return addDoc(collection(db, 'threads', tid, 'messages'), { from: me, text, ...(attachment ? { attachment } : {}), at: serverTimestamp() })
     // Free plan: no onMessage trigger, so the sender bumps the preview and the other side's unread count.
     const other = tid.split('_').find((x) => x !== me) ?? me
@@ -312,6 +317,30 @@ export const socialApi = {
     return ref
   },
   markThreadRead: (tid: string) => updateDoc(doc(db, 'threads', tid), { [`unread.${auth.currentUser!.uid}`]: 0 }).catch(() => undefined),
+  /** Report a community post (or the whole community) to the admins. */
+  report: (r: { kind: 'post' | 'community'; cid: string; pid?: string; excerpt?: string; authorId?: string; authorName?: string; reason?: string }, me: { name: string }) =>
+    addDoc(collection(db, 'reports'), {
+      ...Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)),
+      ...(r.excerpt ? { excerpt: r.excerpt.slice(0, 300) } : {}),
+      by: auth.currentUser!.uid, byName: me.name.slice(0, 80), at: serverTimestamp(), status: 'open',
+    }),
+}
+
+/* ───────────────────────── Support chat (member side) ───────────────────────── */
+export const supportApi = {
+  async send(text: string, me: { name: string; handle: string }) {
+    const uid = auth.currentUser!.uid
+    const ref = doc(db, 'support', uid)
+    const snap = await getDoc(ref)
+    const b = writeBatch(db)
+    b.set(doc(collection(db, 'support', uid, 'messages')), { from: 'user', by: uid, text: text.slice(0, 2000), at: serverTimestamp() })
+    const head = { lastText: text.slice(0, 140), lastAt: Date.now(), lastFrom: 'user', status: 'open', name: (me.name || 'Member').slice(0, 80), handle: (me.handle || '').slice(0, 24) }
+    if (snap.exists()) b.update(ref, { ...head, unreadStaff: increment(1) })
+    else b.set(ref, { ...head, uid, unreadUser: 0, unreadStaff: 1 })
+    await b.commit()
+    bump('messages')
+  },
+  markRead: () => updateDoc(doc(db, 'support', auth.currentUser!.uid), { unreadUser: 0 }).catch(() => undefined),
 }
 
 export { LIVE }

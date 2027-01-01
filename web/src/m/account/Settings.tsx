@@ -15,6 +15,7 @@ import { mBtn } from '@/m/p2p/shared'
 import { LIVE } from '@/lib/env'
 import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
+import { useLive } from '@/store/liveState'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 /** iOS-style switch (green when on, per M40 designs). */
@@ -65,6 +66,7 @@ function Menu() {
   const user = useApp((s) => s.user)
   const banks = useApp((s) => s.bankAccounts.length)
   const theme = useApp((s) => s.theme)
+  const isAdmin = useLive((s) => s.isAdmin)
   const item = (I: typeof User, l: string, to: string, v?: string, tone?: string) => ({ I, l, to, v, tone })
   const groups: [string, ReturnType<typeof item>[]][] = [
     ['Account', [item(User, 'Personal details', 'account', `Tier ${user.tier} verified`, 'text-gold'), item(ShieldCheck, 'Security', 'security', user.twoFA ? 'Face ID on' : '2FA off', user.twoFA ? 'text-green' : 'text-red'), item(CreditCard, 'Payment methods', 'payments', `${banks} saved`), item(Gauge, 'Limits & tiers', 'limits', user.tier >= 2 ? '₦5m daily' : '₦500k daily')]],
@@ -78,6 +80,13 @@ function Menu() {
         <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{user.name}</span><span className="block truncate text-xs text-ink-3">{user.email}</span></span>
         <ChevronRight className="size-4 text-ink-3" />
       </button>
+      {isAdmin && (
+        <Group title="Admin">
+          <button type="button" onClick={() => nav('/admin')} className="flex w-full items-center gap-3 py-3.5 text-left">
+            <ShieldCheck className="size-[18px] text-gold" /><span className="flex-1 text-[15px] font-medium">Admin dashboard</span><span className="text-xs text-ink-3">Users · support</span><ChevronRight className="size-4 text-ink-3" />
+          </button>
+        </Group>
+      )}
       {groups.map(([g, rows]) => (
         <Group key={g} title={g}>
           {rows.map((r, i) => (
