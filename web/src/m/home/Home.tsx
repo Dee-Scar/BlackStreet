@@ -96,9 +96,9 @@ export default function MHome() {
           LIVE ? { icon: Users, t: 'Communities', s: 'Join · post · chat', to: '/communities', tone: 'text-green bg-green/12' } : { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
         ].map((x, i) => (
           <m.button key={x.to} type="button" onClick={() => nav(x.to)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.05 }} whileTap={{ scale: 0.97 }}
-            className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3 text-left">
-            <span className={cn('grid size-10 shrink-0 place-items-center rounded-[11px]', x.tone)}><x.icon className="size-[18px]" /></span>
-            <span className="min-w-0"><span className="block text-[14.5px] font-semibold">{x.t}</span><span className="block truncate text-[11.5px] text-ink-3">{x.s}</span></span>
+            className="flex aspect-square flex-col justify-between rounded-[16px] border border-line bg-surface p-4 text-left">
+            <span className={cn('grid size-12 shrink-0 place-items-center rounded-[13px]', x.tone)}><x.icon className="size-[22px]" /></span>
+            <span className="min-w-0"><span className="block text-[16px] font-semibold">{x.t}</span><span className="mt-0.5 block truncate text-[12px] text-ink-3">{x.s}</span></span>
           </m.button>
         ))}
       </div>
