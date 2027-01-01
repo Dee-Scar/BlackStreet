@@ -12,7 +12,7 @@ import { sellerById } from '@/data/p2p'
 import { NGN_PER_USD } from '@/data/markets'
 import { txVisual } from '@/pages/wallet/shared'
 import { cn, fmtTime, mmss, ngn } from '@/lib/utils'
-import { RateStrip } from './RateStrip'
+import { RateStrip } from '@/components/RateStrip'
 import { LIVE } from '@/lib/env'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
@@ -80,7 +80,7 @@ export default function MHome() {
       <RateStrip />
 
       {/* Quick actions */}
-      <div className="mt-5 grid grid-cols-4 gap-y-4">
+      <div className="mt-4 grid grid-cols-4 gap-y-4 rounded-[18px] border border-line bg-surface px-2 py-4">
         <MQuickAction icon={ArrowDownToLine} label="Deposit" onClick={() => nav('/wallet/deposit')} />
         <MQuickAction icon={ArrowUpFromLine} label="Withdraw" onClick={() => nav('/wallet/withdraw')} />
         <MQuickAction icon={ArrowLeftRight} label="Transfer" onClick={() => nav('/wallet/transfer')} />

@@ -10,6 +10,7 @@ import { communities, scheduled } from '@/data/social'
 import { noteIcon } from '@/pages/notifications/noteIcon'
 import { ago, cn, ngn } from '@/lib/utils'
 import { LIVE } from '@/lib/env'
+import { RateStrip } from '@/components/RateStrip'
 import { useLiveUnread } from '@/store/liveChat'
 
 const greeting = () => {
@@ -92,6 +93,8 @@ export default function Home() {
           </Item>
         ))}
       </Stagger>
+
+      <Reveal><RateStrip desktop /></Reveal>
 
       <div className="split grid grid-cols-[minmax(0,1fr)_360px] gap-6">
       {/* Left column */}
