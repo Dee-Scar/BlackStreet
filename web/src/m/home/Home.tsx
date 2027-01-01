@@ -12,6 +12,7 @@ import { sellerById } from '@/data/p2p'
 import { NGN_PER_USD } from '@/data/markets'
 import { txVisual } from '@/pages/wallet/shared'
 import { cn, fmtTime, mmss, ngn } from '@/lib/utils'
+import { RateStrip } from './RateStrip'
 import { LIVE } from '@/lib/env'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
@@ -76,6 +77,7 @@ export default function MHome() {
           <span className="truncate">{hide ? '•••• reserved · •••• pending' : `${ngn(w.reserved, 0)} reserved · ${ngn(w.pending, 0)} pending`}</span>
         </div>
       </m.section>
+      <RateStrip />
 
       {/* Quick actions */}
       <div className="mt-5 grid grid-cols-4 gap-y-4">
