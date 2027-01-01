@@ -93,7 +93,7 @@ export default function MHome() {
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         {[
           { icon: Receipt, t: 'Pay bills', s: 'Airtime · power · TV', to: '/bills', tone: 'text-gold bg-gold/12' },
-          LIVE ? { icon: Users, t: 'Communities', s: 'Join · post · chat', to: '/communities', tone: 'text-green bg-green/12' } : { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
+          { icon: Gift, t: 'Gift cards', s: 'Buy · sell · redeem', to: '/giftcards', tone: 'text-green bg-green/12' },
         ].map((x, i) => (
           <m.button key={x.to} type="button" onClick={() => nav(x.to)} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.05 }} whileTap={{ scale: 0.97 }}
             className="flex aspect-square flex-col justify-between rounded-[16px] border border-line bg-surface p-4 text-left">
