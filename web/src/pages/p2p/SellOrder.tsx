@@ -12,6 +12,9 @@ import { NumberTicker, Shine } from '@/components/fx'
 import { sellerById, sellers } from '@/data/p2p'
 import { cn, downloadText, fmtDate, fmtTimeSec, ngn, sleep } from '@/lib/utils'
 import { orderTimeline } from './timeline'
+import { confirmRelease } from '@/components/live/AppLock'
+import { useReleaseBio, bioName } from '@/lib/appLock'
+import { LIVE } from '@/lib/env'
 import { AmountBox, HeroCountdown, OrderHero, usdtFmt } from './shared'
 
 const MIN = 60_000
@@ -20,6 +23,7 @@ const SIM_PAY_MS = 14_000
 export default function SellOrder() {
   const { id = '' } = useParams()
   const nav = useNavigate()
+  const bioOn = useReleaseBio((s) => LIVE && !!s.id)
   const o = useApp((s) => s.orders.find((x) => x.id === id))
   const wallet = useApp((s) => s.wallet)
   const banks = useApp((s) => s.bankAccounts)
@@ -55,6 +59,7 @@ export default function SellOrder() {
   const allChecked = checks.every(Boolean)
 
   const doRelease = async () => {
+    if (bioOn && !(await confirmRelease())) return
     setBusy(true)
     await sleep(1100)
     confirmReceipt(o.id)
@@ -217,9 +222,9 @@ export default function SellOrder() {
           <h3 className="mt-4 font-display text-[22px] font-bold">Release {qty} USDT to {b.name}?</h3>
           <p className="mt-2 text-sm text-ink-2">Only continue if {ngn(o.ngn)} has actually landed in your {myBank?.bank ?? 'GTBank'} account. This releases the reserved funds permanently and the order closes.</p>
           <div className="mt-5 rounded-[12px] border border-line bg-surface-2 p-4"><Checkbox checked={ack} onChange={setAck}><span className="text-ink">I confirm {ngn(o.ngn)} has settled in my account and the sender's name matches the buyer.</span></Checkbox></div>
-          <p className="mt-5 mb-2.5 text-sm text-ink-2">Enter your transaction PIN to release</p>
-          <OtpInput value={pin} onChange={setPin} mask size={64} autoFocus={false} />
-          <div className="mt-6 grid grid-cols-2 gap-3"><Button variant="outline" onClick={() => setRelease(false)} disabled={busy}>Go back</Button><Button icon={CircleCheck} loading={busy} disabled={!ack || pin.length < 6} onClick={doRelease}>Release funds</Button></div>
+          {bioOn ? <p className="mt-5 text-sm text-ink-2">You’ll confirm with {bioName()} when you release.</p> : <><p className="mt-5 mb-2.5 text-sm text-ink-2">Enter your transaction PIN to release</p>
+          <OtpInput value={pin} onChange={setPin} mask size={64} autoFocus={false} /></>}
+          <div className="mt-6 grid grid-cols-2 gap-3"><Button variant="outline" onClick={() => setRelease(false)} disabled={busy}>Go back</Button><Button icon={CircleCheck} loading={busy} disabled={!ack || (!bioOn && pin.length < 6)} onClick={doRelease}>{bioOn ? 'Release with ' + bioName() : 'Release funds'}</Button></div>
         </div>
       </Modal>
       <Modal open={cancelModal} onClose={() => setCancelModal(false)}>

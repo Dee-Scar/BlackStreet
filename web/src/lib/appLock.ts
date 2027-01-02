@@ -66,3 +66,34 @@ export function useAppRelock() {
     return () => document.removeEventListener('visibilitychange', vis)
   }, [on])
 }
+
+/* ── Biometric release approval: face / fingerprint before escrow is released ── */
+const RKEY = 'bs-release-bio:'
+export const useReleaseBio = create<{ id: string | null }>(() => ({ id: null }))
+export function resetReleaseBio(uid: string | null) { useReleaseBio.setState({ id: uid ? localStorage.getItem(RKEY + uid) : null }) }
+
+export async function enableReleaseBio() {
+  const u = auth.currentUser
+  if (!u) throw new Error('Sign in first.')
+  if (!(await bioAvailable())) throw new Error(`This device doesn’t support face or fingerprint approval in the browser.`)
+  // reuse the app-lock passkey on this device if there is one, otherwise make one
+  const id = useAppLock.getState().credId ?? await registerPasskey({ rpName: 'BlackStreet', userId: u.uid, userName: u.email ?? u.uid, displayName: u.displayName ?? 'BlackStreet' })
+  await verifyPasskey([id])
+  localStorage.setItem(RKEY + u.uid, id)
+  useReleaseBio.setState({ id })
+}
+
+/** Turning it off needs your face / fingerprint too, so someone holding an unlocked phone can't just switch it off. */
+export async function disableReleaseBio() {
+  const u = auth.currentUser
+  const id = useReleaseBio.getState().id
+  if (id) await verifyPasskey([id])
+  if (u) localStorage.removeItem(RKEY + u.uid)
+  useReleaseBio.setState({ id: null })
+}
+
+/** Resolves when the release is approved. If the setting is off this passes straight through. */
+export async function approveRelease() {
+  const id = useReleaseBio.getState().id
+  if (id) await verifyPasskey([id])
+}

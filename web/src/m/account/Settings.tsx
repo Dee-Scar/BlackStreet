@@ -16,7 +16,7 @@ import { LIVE } from '@/lib/env'
 import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
 import { useLive } from '@/store/liveState'
-import { useAppLockSwitch } from '@/components/live/AppLock'
+import { useAppLockSwitch, useReleaseBioSwitch } from '@/components/live/AppLock'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 /** iOS-style switch (green when on, per M40 designs). */
@@ -108,6 +108,7 @@ function Security() {
   const prefs = useApp((s) => s.prefs)
   const setPref = useApp((s) => s.setPref)
   const bio = useAppLockSwitch()
+  const rel = useReleaseBioSwitch()
   const [tfa, setTfa] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [sessions, setSessions] = useState<{ d: string; s: string; I: typeof Smartphone; me?: boolean }[]>(LIVE ? [{ d: 'This device', s: 'Signed in now', I: Smartphone, me: true }] : [{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
@@ -116,7 +117,7 @@ function Security() {
     [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => (LIVE ? (v ? setTfa(true) : void disableTwoFactor()) : setUser({ twoFA: v }))],
     [KeyRound, 'Withdrawal passcode', '6-digit code on payouts', prefs.wd_pin ?? true, (v) => setPref('wd_pin', v)],
     [BellRing, 'Login alerts', 'Email me on new devices', prefs.sec_email ?? true, (v) => setPref('sec_email', v)],
-    [Eye, 'Biometric release approval', 'Face ID to release escrow', prefs.bio_release ?? false, (v) => setPref('bio_release', v)],
+    LIVE ? [Eye, 'Biometric release approval', rel.busy ? 'Confirming…' : rel.name + ' to release escrow', rel.on, (v) => void rel.toggle(v)] : [Eye, 'Biometric release approval', 'Face ID to release escrow', prefs.bio_release ?? false, (v) => setPref('bio_release', v)],
   ]
   const on = items.filter((x) => x[3]).length
   const label = on >= 4 ? 'Strong' : on >= 3 ? 'Good' : 'Weak'

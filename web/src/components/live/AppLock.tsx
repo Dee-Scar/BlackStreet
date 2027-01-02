@@ -6,7 +6,7 @@ import { Button, Field } from '@/components/ui'
 import { authApi, errMsg } from '@/lib/api'
 import { LIVE } from '@/lib/env'
 import { isCancel } from '@/lib/biometric'
-import { useAppLock, unlockApp, bioName, useAppRelock, enableAppLock, disableAppLock } from '@/lib/appLock'
+import { useAppLock, unlockApp, bioName, useAppRelock, enableAppLock, disableAppLock, useReleaseBio, enableReleaseBio, disableReleaseBio, approveRelease } from '@/lib/appLock'
 import { reauth, usesPassword } from '@/lib/adminLock'
 import { useApp } from '@/store/app'
 
@@ -85,4 +85,28 @@ export function useAppLockSwitch() {
     setBusy(false)
   }
   return { on, busy, toggle, name: bioName() }
+}
+
+/** State + handler for the "Biometric release approval" switch in Settings. */
+export function useReleaseBioSwitch() {
+  const on = useReleaseBio((s) => !!s.id)
+  const [busy, setBusy] = useState(false)
+  const toggle = async (v: boolean) => {
+    if (busy) return
+    setBusy(true)
+    try {
+      if (v) { await enableReleaseBio(); toast.success('Release approval is on', { description: `Escrow releases now need ${bioName()} on this device.` }) }
+      else { await disableReleaseBio(); toast.success('Release approval turned off') }
+    } catch (e) { if (!isCancel(e)) toast.error(v ? 'Couldn’t turn it on' : 'Couldn’t turn it off', { description: errMsg(e) }) }
+    setBusy(false)
+  }
+  return { on, busy, toggle, name: bioName() }
+}
+
+/** Asks for face / fingerprint before a release. Returns false (with a toast) if it wasn't approved. */
+export async function confirmRelease() {
+  try { await approveRelease(); return true } catch (e) {
+    toast.error('Release not approved', { description: isCancel(e) ? `${bioName()} was cancelled.` : errMsg(e) })
+    return false
+  }
 }

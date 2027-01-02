@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
+import { confirmRelease } from '@/components/live/AppLock'
 import {
   ArrowUp, BellRing, Check, CircleCheck, Clock, Eye, FileCheck2, Landmark, MessageCircle, MoreHorizontal, ReceiptText, Scale, SearchX, ShieldAlert, Star, Store, TriangleAlert, X, Ban,
 } from 'lucide-react'
@@ -155,9 +156,11 @@ function Confirm({ o, b }: { o: Order; b: Seller }) {
   const [checks, setChecks] = useState([false, false, false])
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [tries, setTries] = useState(0)
   const all = checks.every(Boolean)
   const items = ['Money is credited in your bank app', `Amount matches ${ngn(o.ngn)} exactly`, `Sender name matches ${b.bank.account.split(' ').slice(0, 2).join(' ')}`]
   const release = async () => {
+    if (!(await confirmRelease())) { setTries((n) => n + 1); return }
     setBusy(true)
     await sleep(1100)
     confirmReceipt(o.id)
@@ -193,7 +196,7 @@ function Confirm({ o, b }: { o: Order; b: Seller }) {
       </div>
       <MBottomAction className="pb-1">
         <div className="w-full">
-          <SlideToConfirm key={String(all)} tone="green" disabled={!all || busy} busyLabel="Releasing…" label={all ? `Slide to release ${usdtFmt(o.qty).replace(/\.00$/, '')} USDT` : 'Tick all checks to release'} onConfirm={release} />
+          <SlideToConfirm key={all + '-' + tries} tone="green" disabled={!all || busy} busyLabel="Releasing…" label={all ? `Slide to release ${usdtFmt(o.qty).replace(/\.00$/, '')} USDT` : 'Tick all checks to release'} onConfirm={release} />
           <button type="button" onClick={() => nav(`/disputes/new/${o.id}`)} className="mt-3 w-full text-center text-[13px] font-medium text-red">I haven't received the money — raise dispute</button>
         </div>
       </MBottomAction>
