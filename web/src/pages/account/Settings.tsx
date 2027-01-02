@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, m } from 'motion/react'
 import {
   User, ShieldCheck, Bell, CreditCard, Gauge, Palette, FileText, KeyRound, Smartphone, LifeBuoy, Monitor, Lock, ListChecks, AlertTriangle, Hourglass,
-  Mail, MessageSquare, Moon, Globe, Trash2, Plus, Landmark, Wallet, Bitcoin, Download, Check, Eye, Sun, Laptop, ShieldAlert, LogOut, Star,
+  Mail, MessageSquare, Moon, Globe, Trash2, Plus, Landmark, Wallet, Bitcoin, Download, Check, Eye, Sun, Laptop, ShieldAlert, LogOut, Star, ScanFace,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTitle } from '@/store/shell'
@@ -16,6 +16,7 @@ import { LIVE } from '@/lib/env'
 import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
+import { useAppLockSwitch } from '@/components/live/AppLock'
 
 const TABS = [
   { id: 'account', label: 'Account', icon: User, sub: 'Personal info, region and closure' },
@@ -143,6 +144,7 @@ function SecurityTab() {
   const [showSess, setShowSess] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [tfa, setTfa] = useState(false)
+  const bio = useAppLockSwitch()
   const [pending, setPending] = useState<null | (() => void)>(null)
 
   const whitelist = !!prefs.sec_whitelist
@@ -159,6 +161,7 @@ function SecurityTab() {
           <Panel title="Sign-in security" bodyClass="p-0">
             <SRow icon={KeyRound} title="Password" sub={LIVE ? 'Used to sign in with your email' : 'Last changed 94 days ago'} right={<>{!LIVE && <Badge tone="amber">Change soon</Badge>}<Button size="sm" variant="secondary" onClick={() => setPw(true)}>Change</Button></>} />
             <SRow icon={Smartphone} tone={user.twoFA ? 'green' : 'amber'} title="Two-factor authentication" sub="Authenticator app · required for withdrawals" right={<><Badge tone={user.twoFA ? 'green' : 'red'}>{user.twoFA ? 'On' : 'Off'}</Badge><Toggle on={user.twoFA} onChange={(v) => { if (LIVE) { if (v) setTfa(true); else void disableTwoFactor(); return } setUser({ twoFA: v }); toast[v ? 'success' : 'warning'](v ? '2FA turned on' : '2FA turned off — your account is less secure') }} label="2FA" /></>} />
+            {LIVE && <SRow icon={ScanFace} tone={bio.on ? 'green' : 'neutral'} title={bio.name + ' unlock'} sub={bio.on ? 'Asked each time you open BlackStreet on this device' : 'Lock BlackStreet on this device with ' + bio.name} right={<><Badge tone={bio.on ? 'green' : 'neutral'}>{bio.busy ? 'Setting up…' : bio.on ? 'On' : 'Off'}</Badge><Toggle on={bio.on} onChange={(v) => void bio.toggle(v)} label={bio.name + ' unlock'} /></>} />}
             {!LIVE && <SRow icon={ListChecks} tone={codes ? 'green' : 'red'} title="Backup codes" sub="Use these if you lose your phone" right={<><Badge tone={codes ? 'green' : 'red'}>{codes ? 'Saved' : 'Missing'}</Badge><Button size="sm" variant="secondary" onClick={() => setCodes(Array.from({ length: 8 }, () => Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase()))}>{codes ? 'Regenerate' : 'Generate'}</Button></>} />}
             {!LIVE && <SRow icon={Monitor} title="Active sessions" sub={`${sess.length} device${sess.length === 1 ? '' : 's'} signed in`} right={<Button size="sm" variant="secondary" onClick={() => setShowSess(true)}>Manage</Button>} />}
           </Panel>

@@ -20,6 +20,7 @@ import { noteIcon } from '@/pages/notifications/noteIcon'
 import { useMessageUnread } from '@/store/unread'
 import { CountBadge } from '@/components/CountBadge'
 import { SuspendedBanner } from '@/components/live/SuspendedBanner'
+import { AppLockGate } from '@/components/live/AppLock'
 import { ShieldCheck as AdminIcon } from 'lucide-react'
 import { useIsMobile } from '@/lib/device'
 
@@ -330,9 +331,10 @@ export default function AppShell() {
   const ready = useLive((s) => s.ready)
   if (!ready) return mobile ? <MobilePageFallback /> : <PageFallback />
   if (!authed) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (mobile) return <Suspense fallback={<MobilePageFallback />}><MobileShell fallback={<MobilePageFallback />} /></Suspense>
+  if (mobile) return <><Suspense fallback={<MobilePageFallback />}><MobileShell fallback={<MobilePageFallback />} /></Suspense><AppLockGate /></>
   return (
     <div className="flex min-h-screen">
+      <AppLockGate />
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />

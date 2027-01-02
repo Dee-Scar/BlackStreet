@@ -7,6 +7,7 @@ import { useLive } from './liveState'
 import { resetLiveChat } from './liveChat'
 import { usePosts } from './posts'
 import { useAdminLock } from '@/lib/adminLock'
+import { resetAppLock } from '@/lib/appLock'
 
 /*
  * Firestore → Zustand bridge. When the live backend is on, the app's existing
@@ -25,6 +26,7 @@ export function startLiveSync() {
   onAuthStateChanged(auth, (u) => {
     stop()
     useAdminLock.setState({ loaded: false, lock: null, unlocked: false })
+    resetAppLock(u?.uid ?? null)
     if (!u) {
       resetLiveChat()
       usePosts.setState({ feeds: {} })

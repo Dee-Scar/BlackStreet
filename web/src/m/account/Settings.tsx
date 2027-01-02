@@ -16,6 +16,7 @@ import { LIVE } from '@/lib/env'
 import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
 import { useLive } from '@/store/liveState'
+import { useAppLockSwitch } from '@/components/live/AppLock'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 /** iOS-style switch (green when on, per M40 designs). */
@@ -106,11 +107,12 @@ function Security() {
   const setUser = useApp((s) => s.setUser)
   const prefs = useApp((s) => s.prefs)
   const setPref = useApp((s) => s.setPref)
+  const bio = useAppLockSwitch()
   const [tfa, setTfa] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [sessions, setSessions] = useState<{ d: string; s: string; I: typeof Smartphone; me?: boolean }[]>(LIVE ? [{ d: 'This device', s: 'Signed in now', I: Smartphone, me: true }] : [{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
   const items: [typeof ScanFace, string, string, boolean, (v: boolean) => void][] = [
-    [ScanFace, 'Face ID unlock', 'Required to open the app', prefs.faceid ?? true, (v) => setPref('faceid', v)],
+    LIVE ? [ScanFace, bio.name === 'Face ID' ? 'Face ID unlock' : 'Face / fingerprint unlock', bio.busy ? 'Setting up…' : bio.on ? 'Asked each time you open the app' : 'Lock the app with ' + bio.name, bio.on, (v) => void bio.toggle(v)] : [ScanFace, 'Face ID unlock', 'Required to open the app', prefs.faceid ?? true, (v) => setPref('faceid', v)],
     [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => (LIVE ? (v ? setTfa(true) : void disableTwoFactor()) : setUser({ twoFA: v }))],
     [KeyRound, 'Withdrawal passcode', '6-digit code on payouts', prefs.wd_pin ?? true, (v) => setPref('wd_pin', v)],
     [BellRing, 'Login alerts', 'Email me on new devices', prefs.sec_email ?? true, (v) => setPref('sec_email', v)],
