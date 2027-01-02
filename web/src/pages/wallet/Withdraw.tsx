@@ -10,6 +10,7 @@ import { SuccessDialog } from '@/components/SuccessDialog'
 import { formatInputAmount, ngn, parseAmount, sleep, mmss } from '@/lib/utils'
 import { useCountdown } from '@/components/ui'
 import { LIVE } from '@/lib/env'
+import { PayoutCodeInput, confirmPayoutCode, usePayoutOn } from '@/components/live/PayoutCode'
 import { payoutFee, withPin, liveErr } from '@/lib/liveMoney'
 import { LiveAddBank } from '@/components/live/AddBank'
 
@@ -25,6 +26,8 @@ export default function Withdraw() {
   const [bank, setBank] = useState(banks.find((b) => b.isDefault)?.id ?? banks[0]?.id)
   const [amt, setAmt] = useState('350,000.00')
   const [pin, setPin] = useState('')
+  const [code, setCode] = useState('')
+  const needCode = usePayoutOn() && LIVE
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState<Txn | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -35,7 +38,7 @@ export default function Withdraw() {
   const fee = LIVE ? payoutFee(n) : 50
   const b = banks.find((x) => x.id === bank)
   const err = n <= 0 ? 'Enter an amount' : n + fee > w.available ? 'That’s more than your available balance' : n < 1000 ? 'Minimum withdrawal is ₦1,000' : ''
-  const can = !err && pin.length === 4 && !!b
+  const can = !err && pin.length === 4 && (!needCode || code.length === 6) && !!b
   const pct = (p: number) => setAmt(formatInputAmount(String(Math.floor((w.available - fee) * p))) + '.00')
 
   return (
@@ -59,6 +62,7 @@ export default function Withdraw() {
             {!user.pinSet && <Notice className="mb-4" tone="amber" icon={KeyRound} title="You haven’t set a transaction PIN yet">The 4 digits you enter below will become your PIN.</Notice>}
             <p className="mb-3 text-sm text-ink-2">Enter your 4-digit transaction PIN</p>
             <OtpInput length={4} value={pin} onChange={setPin} mask size={52} autoFocus={false} />
+            {needCode && <PayoutCodeInput value={code} onChange={setCode} size={48} />}
             <p className="mt-3 text-xs text-ink-3">Your PIN is never displayed, stored in plain text or requested by BlackStreet support.</p>
             {!LIVE && <div className="mt-4 flex items-center gap-3 rounded-[12px] border border-line bg-surface-2 px-4 py-3">
               <span className="grid size-8 place-items-center rounded-[8px] bg-green-soft text-green"><Smartphone className="size-4" /></span>
@@ -68,6 +72,7 @@ export default function Withdraw() {
           </Panel>
           <div className="flex items-center gap-4">
             <Button size="lg" icon={ArrowUpRight} disabled={!can} loading={loading} className="group" onClick={async () => {
+              if (needCode && !(await confirmPayoutCode(code))) { setCode(''); return }
               setLoading(true)
               if (LIVE) {
                 try {

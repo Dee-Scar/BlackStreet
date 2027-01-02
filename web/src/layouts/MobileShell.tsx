@@ -31,16 +31,16 @@ export function MobileTabBar() {
   const { pathname } = useLocation()
   const msgUnread = useMessageUnread()
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-      <ul className="mx-auto flex h-[82px] max-w-[480px] items-start px-2 pt-3">
+    <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(10px,env(safe-area-inset-bottom))]">
+      <ul className="mx-auto flex h-[74px] max-w-[460px] items-center rounded-[26px] border border-line bg-surface/95 px-1 shadow-[0_14px_34px_-14px_#00000066] backdrop-blur-xl">
         {TABS.map((t) => {
           const active = t.match.some((p) => pathname === p || pathname.startsWith(p + '/'))
           return (
-            <li key={t.to} className="flex-1">
-              <NavLink to={t.to} className={cn('relative flex flex-col items-center gap-1.5 text-[11px] font-medium transition-colors', active ? 'text-gold' : 'text-ink-3')}>
-                {active && <m.span layoutId="m-tab" className="absolute -top-3 h-[2px] w-8 rounded-full bg-gold" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+            <li key={t.to} className="relative flex-1 [&+&]:before:absolute [&+&]:before:top-1/2 [&+&]:before:left-0 [&+&]:before:h-8 [&+&]:before:-translate-y-1/2 [&+&]:before:border-l [&+&]:before:border-line [&+&]:before:content-['']">
+              <NavLink to={t.to} className={cn('relative flex flex-col items-center gap-1 pb-1.5 text-[12px] font-medium transition-colors', active ? 'text-gold' : 'text-ink-3')}>
+                {active && <m.span layoutId="m-tab" className="absolute -bottom-1.5 h-[3px] w-12 rounded-full bg-gold" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
                 <span className="relative">
-                  <t.icon className="size-[22px]" strokeWidth={active ? 2.1 : 1.8} />
+                  <t.icon className="size-[23px]" strokeWidth={active ? 2.1 : 1.8} fill={active ? 'currentColor' : 'none'} fillOpacity={active ? 0.25 : 0} />
                   {t.match.includes('/messages') && <CountBadge n={msgUnread} className="-top-1.5 -right-2.5" />}
                 </span>
                 {t.label}

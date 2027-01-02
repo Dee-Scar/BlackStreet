@@ -17,6 +17,7 @@ import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 import { useAppLockSwitch, useReleaseBioSwitch } from '@/components/live/AppLock'
+import { PayoutCodeSheet, usePayoutSwitch } from '@/components/live/PayoutCode'
 
 const TABS = [
   { id: 'account', label: 'Account', icon: User, sub: 'Personal info, region and closure' },
@@ -146,6 +147,7 @@ function SecurityTab() {
   const [tfa, setTfa] = useState(false)
   const bio = useAppLockSwitch()
   const rel = useReleaseBioSwitch()
+  const wd = usePayoutSwitch()
   const [pending, setPending] = useState<null | (() => void)>(null)
 
   const whitelist = !!prefs.sec_whitelist
@@ -171,6 +173,7 @@ function SecurityTab() {
         <Reveal delay={0.05}>
           <Panel title="Transaction security" bodyClass="p-0">
             <SRow icon={Lock} tone={user.pinSet ? 'green' : 'amber'} title="Transaction PIN" sub="Required to release escrow, withdraw and transfer" right={<><Badge tone={user.pinSet ? 'green' : 'amber'}>{user.pinSet ? 'Set' : 'Not set'}</Badge><Button size="sm" variant="secondary" onClick={() => setPinOpen(true)}>{user.pinSet ? 'Change' : 'Set PIN'}</Button></>} />
+            {LIVE && <SRow icon={KeyRound} tone={wd.on ? 'green' : 'neutral'} title="Withdrawal passcode" sub="A 6-digit code asked on every withdrawal, on top of your PIN" right={<><Badge tone={wd.on ? 'green' : 'neutral'}>{wd.on ? 'On' : 'Off'}</Badge>{wd.on && <Button size="sm" variant="secondary" onClick={() => wd.open('change')}>Change</Button>}<Toggle on={wd.on} onChange={wd.toggle} label="Withdrawal passcode" /></>} />}
             {LIVE && <SRow icon={Eye} tone={rel.on ? 'green' : 'neutral'} title="Biometric release approval" sub={rel.name + ' before escrow is released from this device'} right={<><Badge tone={rel.on ? 'green' : 'neutral'}>{rel.busy ? 'Confirming…' : rel.on ? 'On' : 'Off'}</Badge><Toggle on={rel.on} onChange={(v) => void rel.toggle(v)} label="Biometric release approval" /></>} />}
             <SRow icon={ShieldAlert} title="Withdrawal whitelist" sub="Only withdraw to saved accounts after a 24 h cool-down" right={<><Badge tone={whitelist ? 'green' : 'neutral'}>{whitelist ? 'On' : 'Off'}</Badge><Toggle on={whitelist} onChange={(v) => guard(() => { setPref('sec_whitelist', v); toast.success(`Whitelist ${v ? 'on' : 'off'}`) })()} label="Whitelist" /></>} />
             <SRow icon={AlertTriangle} title="Large transfer confirmation" sub="Extra email check above ₦1,000,000" right={<Toggle on={bigConfirm} onChange={(v) => guard(() => setPref('sec_large', v))()} label="Large transfer confirmation" />} />
@@ -241,6 +244,7 @@ function SecurityTab() {
       </Modal>
 
       <PinSetup open={pinOpen} onClose={() => setPinOpen(false)} />
+      {LIVE && <PayoutCodeSheet mode={wd.mode ?? 'on'} open={!!wd.mode} onClose={wd.close} />}
       {LIVE && <TwoFactorSetup open={tfa} onClose={() => setTfa(false)} />}
 
       <PinModal open={!!pending} onClose={() => setPending(null)} onOk={() => { pending?.(); toast.success('Security setting updated') }} />

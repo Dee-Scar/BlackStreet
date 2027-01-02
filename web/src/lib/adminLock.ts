@@ -31,13 +31,13 @@ export const useAdminLock = create<S>(() => ({ loaded: false, lock: null, unlock
 
 const ref = () => doc(db, 'adminLocks', auth.currentUser!.uid)
 
-async function hashPin(pin: string, salt: string, iter: number) {
+export async function hashPin(pin: string, salt: string, iter: number) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64u(salt), iterations: iter }, key, 256)
   return b64u(bits)
 }
 /** constant-time-ish compare */
-const same = (a: string, b: string) => a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0
+export const same = (a: string, b: string) => a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0
 
 export async function loadLock() {
   const s = await getDoc(ref()).catch(() => null)

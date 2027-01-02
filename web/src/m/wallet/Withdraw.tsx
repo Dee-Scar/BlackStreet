@@ -8,6 +8,7 @@ import { OtpInput } from '@/components/ui'
 import { MAmount, MBottomAction, MHeader, MIconBtn, MLabel, MSheet } from '@/components/mobile'
 import { cn, formatInputAmount, ngn, parseAmount, sleep } from '@/lib/utils'
 import { LIVE } from '@/lib/env'
+import { PayoutCodeInput, confirmPayoutCode, usePayoutOn } from '@/components/live/PayoutCode'
 import { payoutFee, withPin, liveErr } from '@/lib/liveMoney'
 
 const FEE = 52.5
@@ -24,6 +25,8 @@ export default function MWithdraw() {
   const [pick, setPick] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [pin, setPin] = useState('')
+  const [code, setCode] = useState('')
+  const needCode = usePayoutOn() && LIVE
   const [busy, setBusy] = useState(false)
   useTitle('Withdraw')
 
@@ -66,7 +69,7 @@ export default function MWithdraw() {
       </div>
 
       <MBottomAction>
-        <button type="button" disabled={!!err} onClick={() => { setPin(''); setConfirm(true) }}
+        <button type="button" disabled={!!err} onClick={() => { setPin(''); setCode(''); setConfirm(true) }}
           className="flex h-[54px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-gold font-display text-[16px] font-semibold text-on-gold transition-transform active:scale-[0.98] disabled:opacity-40">
           <ArrowRight className="size-[18px]" />Confirm withdrawal
         </button>
@@ -90,8 +93,10 @@ export default function MWithdraw() {
           <h3 className="mt-3 font-display text-lg font-bold">Confirm {ngn(n)}</h3>
           <p className="mt-1 text-[13px] text-ink-2">to {bank?.bank} ••••{bank?.last4}. {LIVE && !user.pinSet ? 'Create a 4-digit transaction PIN — you’ll use it for every payment.' : 'Enter your 4-digit PIN.'}</p>
           <div className="mt-5 flex justify-center"><OtpInput length={4} value={pin} onChange={setPin} mask autoFocus /></div>
-          <button type="button" disabled={pin.length < 4 || busy}
+          {needCode && <PayoutCodeInput value={code} onChange={setCode} size={42} />}
+          <button type="button" disabled={pin.length < 4 || (needCode && code.length < 6) || busy}
             onClick={async () => {
+              if (needCode && !(await confirmPayoutCode(code))) { setCode(''); return }
               setBusy(true)
               if (LIVE) {
                 try {

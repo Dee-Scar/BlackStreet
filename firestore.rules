@@ -215,6 +215,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Withdrawal passcode: a salted PBKDF2 hash of the member's 6-digit payout code. Only they can see or change it.
+    match /payoutLocks/{uid} {
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['pinHash', 'salt', 'iter', 'updatedAt'])
+        && str(request.resource.data.pinHash, 100) && str(request.resource.data.salt, 60)
+        && request.resource.data.iter is int && request.resource.data.iter >= 100000
+        && request.resource.data.updatedAt is int;
+    }
+
     // Reports from members (posts, communities). Only admins read or resolve them.
     match /reports/{id} {
       allow create: if active()

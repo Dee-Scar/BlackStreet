@@ -70,6 +70,16 @@
 :root {
   /* Theme-dependent surfaces that are gradients rather than flat tokens */
   --hero-card: linear-gradient(150deg, #2a2418 0%, #171512 45%, #121212 100%);
+  /* Mobile home balance card (metallic gold) */
+  --bal-card: linear-gradient(118deg, #4a3413 0%, #7a5820 34%, #b88a3c 62%, #dcb46a 84%, #f0d08e 100%);
+  --bal-sheen: #fff3d0;
+  --bal-ink: #ffffff;
+  --bal-ink-2: #ffffffd9;
+  --bal-cur: #f6d58f;
+  --bal-line: #ffffff2b;
+  --bal-pill: #1a120666;
+  --bal-pill-line: #ffffff26;
+  --bal-shadow: 0 24px 50px -26px #c8963f99;
   --auth-aside: linear-gradient(160deg, #211d16 0%, #161616 38%, #141414 100%);
   --grid-line: #ffffff0d;
   --scroll-thumb: #2a2a2a;
@@ -202,6 +212,15 @@
   --color-blue-soft: #2f6fe01c;
   --color-on-gold: #ffffff;
   --hero-card: linear-gradient(140deg, #f0d9a8 0%, #f7e9cb 38%, #fdf8ee 75%, #ffffff 100%);
+  --bal-card: linear-gradient(118deg, #f8ecd2 0%, #f1dcae 38%, #e8c785 70%, #dcae5e 100%);
+  --bal-sheen: #ffffff;
+  --bal-ink: #17120a;
+  --bal-ink-2: #2f2615;
+  --bal-cur: #17120a;
+  --bal-line: #5a42181f;
+  --bal-pill: #fff8e8b3;
+  --bal-pill-line: #ffffff80;
+  --bal-shadow: 0 20px 44px -26px #b8893a80;
   --auth-aside: linear-gradient(160deg, #f6ecd8 0%, #f7f5f0 45%, #f3f1ec 100%);
   --grid-line: #0000000d;
   --scroll-thumb: #d4cfc4;

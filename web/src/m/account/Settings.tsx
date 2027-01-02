@@ -17,6 +17,7 @@ import { LiveAddBank } from '@/components/live/AddBank'
 import { PinSetup } from '@/components/live/PinSetup'
 import { useLive } from '@/store/liveState'
 import { useAppLockSwitch, useReleaseBioSwitch } from '@/components/live/AppLock'
+import { PayoutCodeSheet, usePayoutSwitch } from '@/components/live/PayoutCode'
 import { TwoFactorSetup, disableTwoFactor } from '@/components/live/TwoFactorSetup'
 
 /** iOS-style switch (green when on, per M40 designs). */
@@ -109,13 +110,14 @@ function Security() {
   const setPref = useApp((s) => s.setPref)
   const bio = useAppLockSwitch()
   const rel = useReleaseBioSwitch()
+  const wd = usePayoutSwitch()
   const [tfa, setTfa] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [sessions, setSessions] = useState<{ d: string; s: string; I: typeof Smartphone; me?: boolean }[]>(LIVE ? [{ d: 'This device', s: 'Signed in now', I: Smartphone, me: true }] : [{ d: 'This phone', s: 'Lagos, NG · this device', I: Smartphone, me: true }, { d: 'Chrome · Windows', s: 'Lagos, NG · 2 days ago', I: Laptop }])
   const items: [typeof ScanFace, string, string, boolean, (v: boolean) => void][] = [
     LIVE ? [ScanFace, bio.name === 'Face ID' ? 'Face ID unlock' : 'Face / fingerprint unlock', bio.busy ? 'Setting up…' : bio.on ? 'Asked each time you open the app' : 'Lock the app with ' + bio.name, bio.on, (v) => void bio.toggle(v)] : [ScanFace, 'Face ID unlock', 'Required to open the app', prefs.faceid ?? true, (v) => setPref('faceid', v)],
     [ShieldCheck, 'Two-factor authentication', 'Authenticator app', user.twoFA, (v) => (LIVE ? (v ? setTfa(true) : void disableTwoFactor()) : setUser({ twoFA: v }))],
-    [KeyRound, 'Withdrawal passcode', '6-digit code on payouts', prefs.wd_pin ?? true, (v) => setPref('wd_pin', v)],
+    LIVE ? [KeyRound, 'Withdrawal passcode', wd.on ? '6-digit code on every payout' : 'Add a 6-digit code to payouts', wd.on, wd.toggle] : [KeyRound, 'Withdrawal passcode', '6-digit code on payouts', prefs.wd_pin ?? true, (v) => setPref('wd_pin', v)],
     [BellRing, 'Login alerts', 'Email me on new devices', prefs.sec_email ?? true, (v) => setPref('sec_email', v)],
     LIVE ? [Eye, 'Biometric release approval', rel.busy ? 'Confirming…' : rel.name + ' to release escrow', rel.on, (v) => void rel.toggle(v)] : [Eye, 'Biometric release approval', 'Face ID to release escrow', prefs.bio_release ?? false, (v) => setPref('bio_release', v)],
   ]
@@ -137,6 +139,7 @@ function Security() {
         <Line i={items.length}><KeyRound className="size-[18px] text-green" /><span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Transaction PIN</span><span className="block text-xs text-ink-3">{user.pinSet ? 'Set · used for money out' : 'Not set yet'}</span></span><button type="button" onClick={() => setPinOpen(true)} className="text-[13px] font-semibold text-gold">{user.pinSet ? 'Change' : 'Set PIN'}</button></Line>
       </Group>
       <PinSetup mobile open={pinOpen} onClose={() => setPinOpen(false)} />
+      {LIVE && <PayoutCodeSheet mobile mode={wd.mode ?? 'on'} open={!!wd.mode} onClose={wd.close} />}
       {LIVE && <TwoFactorSetup mobile open={tfa} onClose={() => setTfa(false)} />}
       <Group title="Active sessions">
         {sessions.map((x, i) => (
